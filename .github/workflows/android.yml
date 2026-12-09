@@ -1,46 +1,68 @@
 name: Ant Empire Android APK
+
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
+
 permissions:
-  contents: read
+  contents: write
+
 concurrency:
   group: ant-empire-android
   cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Validate game files
         run: |
           test -s app/src/main/assets/index.html
           test -s app/src/main/assets/style.css
           test -s app/src/main/assets/game.js
           node --check app/src/main/assets/game.js
-          grep -q 'ANT EMPIRE' app/src/main/assets/index.html
+          grep -qi 'ant empire' app/src/main/assets/index.html
+
       - name: Build Android APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
+
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/debug/app-debug.apk release/ant-empire-android.apk
-          test -s release/ant-empire-android.apk
-      - name: Upload APK
+          cp app/build/outputs/apk/debug/app-debug.apk release/ant-empire.apk
+          test -s release/ant-empire.apk
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ant-empire-android
-          path: release/ant-empire-android.apk
+          path: release/ant-empire.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ant-empire-build-${{ github.run_number }}
+          name: Ant Empire - compilación ${{ github.run_number }}
+          body: |
+            Compilación automática de Ant Empire.
+            APK Android de prueba generado por GitHub Actions.
+            Esta compilación usa firma de depuración; no es una versión de Play Store.
+          files: release/ant-empire.apk
+          make_latest: true
