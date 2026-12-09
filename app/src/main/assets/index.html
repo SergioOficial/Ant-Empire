@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#171d16"><title>ANT EMPIRE</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<header class="topbar"><div class="brand"><span class="antmark">✹</span><div><b>ANT EMPIRE</b><small>SIMULADOR DE COLONIAS</small></div></div><div class="resources"><span>🍯 <b id="food">35</b></span><span>🪨 <b id="soil">20</b></span><span>🐜 <b id="population">6</b></span></div><button id="pauseBtn" class="iconbtn" aria-label="Pausar">Ⅱ</button></header>
+<main>
+<section class="stats"><div><small>COLONIA</small><b>Hormiguero inicial</b></div><div><small>DÍA</small><b id="day">1</b></div><div><small>REINA</small><b class="healthy">SALUDABLE</b></div><div><small>ESTADO</small><b id="status">En desarrollo</b></div></section>
+<section class="world-card"><div class="world-head"><div><span class="eyebrow">TU TERRITORIO</span><h1 id="viewTitle">Superficie</h1></div><div class="tabs"><button class="tab active" data-view="surface">Exterior</button><button class="tab" data-view="nest">Hormiguero</button></div></div>
+<div class="canvas-wrap"><canvas id="world" width="960" height="500" aria-label="Simulación de hormiguero"></canvas><div class="legend" id="legend">🌿 Explora y recoge alimento</div></div>
+<div class="world-actions"><button class="action primary" id="forageBtn">↗ Enviar a recolectar</button><button class="action" id="digBtn">⌁ Excavar cámara <span>🪨 8</span></button><button class="action" id="hatchBtn">＋ Criar obrera <span>🍯 12</span></button></div>
+</section>
+<section class="bottom-grid"><article class="panel"><div class="panel-title"><h2>La colonia</h2><span class="live-dot">● ACTIVA</span></div><div class="roles"><div><i>👑</i><b id="workers">4</b><small>Obreras</small></div><div><i>🥚</i><b id="eggs">2</b><small>Huevos</small></div><div><i>⚔️</i><b id="soldiers">0</b><small>Soldados</small></div><div><i>🏠</i><b id="rooms">1</b><small>Cámaras</small></div></div><div class="progress-label"><span>Desarrollo de la colonia</span><b id="progressText">12%</b></div><div class="progress"><i id="progressBar"></i></div></article>
+<article class="panel log-panel"><div class="panel-title"><h2>Registro</h2><span class="eyebrow">ACTIVIDAD RECIENTE</span></div><div id="log" class="log"><p>🐜 Tu reina ha fundado una nueva colonia.</p><p>🌱 Las primeras obreras están explorando.</p></div></article></section>
+</main><footer><span>ANT EMPIRE <b>v0.1.0</b></span><span>Una colonia. Un imperio.</span></footer>
+</div><script src="game.js"></script></body></html>
