@@ -1,0 +1,9 @@
+{
+  "name": "Ant Empire",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "status": "development",
+  "platform": "android",
+  "orientation": "landscape",
+  "build": "github-actions-debug"
+}
