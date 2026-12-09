@@ -12,7 +12,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{vie
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶':'Ⅱ';ui()};
 document.getElementById('forageBtn').onclick=()=>{if(paused)return;food+=5;soil+=1;log('🍯 Las recolectoras regresaron con alimento.');ui()};
 document.getElementById('digBtn').onclick=()=>{if(soil<8){log('🪨 No tienes suficiente tierra disponible.');return}soil-=8;rooms++;log('⌁ Las obreras excavaron una nueva cámara.');ui()};
-document.getElementById('hatchBtn').onclick=()=>{if(food<12){log('🍯 Necesitas 12 unidades de alimento.');return}food-=12;eggs++;log('🥚 La reina puso un nuevo huevo.');ui()};
+document.getElementById('hatchBtn').onclick=()=>{if(food<12){log('🍯 Necesitas 12 unidades de alimento.');return}food-=12;eggs++;log('🥚 La reina puso un nuevo huevo.');ui()};\ndocument.getElementById('soldierBtn').onclick=()=>{if(food<15){log('🍯 Necesitas 15 unidades de alimento para entrenar un soldado.');return}food-=15;soldiers++;ants.push(ant(260,350,'soldier'));log('⚔️ Una obrera se ha especializado como soldado.');ui()};
 canvas.addEventListener('pointerdown',e=>{if(view!=='surface')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*960,y=(e.clientY-r.top)/r.height*500;if(x>600&&y>285&&y<390){if(soldiers===0){log('⚠️ Aún no tienes soldados para atacar.');return}enemy.hp=Math.max(0,enemy.hp-soldiers*8);log('⚔️ ¡Tus soldados atacan a la colonia rival!');if(enemy.hp===0){food+=18;log('🏆 ¡Victoria! Has tomado sus reservas.')}ui()}});
 ui();draw();
 })();
