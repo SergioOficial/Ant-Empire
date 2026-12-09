@@ -1,0 +1,46 @@
+name: Ant Empire Android APK
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ant-empire-android
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validate game files
+        run: |
+          test -s app/src/main/assets/index.html
+          test -s app/src/main/assets/style.css
+          test -s app/src/main/assets/game.js
+          node --check app/src/main/assets/game.js
+          grep -q 'ANT EMPIRE' app/src/main/assets/index.html
+      - name: Build Android APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Prepare APK
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/ant-empire-android.apk
+          test -s release/ant-empire-android.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ant-empire-android
+          path: release/ant-empire-android.apk
+          if-no-files-found: error
