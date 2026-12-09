@@ -1,32 +1,41 @@
 # 🐜 ANT EMPIRE
-**Simulador de colonias · Pixel art · Android**
 
-Ant Empire es un juego 2D de simulación y estrategia en el que comienzas con una reina y una pequeña colonia. Esta primera versión incorpora una superficie explorable, vista subterránea, recursos, obreras, huevos, excavación y un primer prototipo de enfrentamiento con una colonia rival.
+**Simulador de colonias · Pixel art · Android · Horizontal**
 
-## Tecnología
-- HTML5, CSS y JavaScript Canvas para el juego.
-- Android WebView como contenedor nativo.
-- Kotlin + Gradle para Android.
-- GitHub Actions para compilar el APK automáticamente.
+Ant Empire es un juego 2D de simulación y estrategia. Comienza con una reina y una pequeña colonia: recoge alimento, excava cámaras, cría nuevas hormigas, entrena soldados y defiende el territorio frente a colonias rivales.
 
-## Compilar
-Cada push a `main` ejecuta **Ant Empire Android APK**. También puedes iniciarlo manualmente desde **Actions → Ant Empire Android APK → Run workflow**.
+## 📲 Descargar para Android
 
-El APK de prueba se publica como artefacto llamado `ant-empire-android`. Esta compilación inicial es de depuración y no requiere secretos de firma. No debe considerarse una versión de lanzamiento firmada.
+[**⬇️ DESCARGAR APK DIRECTAMENTE**](https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk)
 
-## Controles
-- **Exterior / Hormiguero:** cambia entre la superficie y las cámaras subterráneas.
+También puedes consultar [todas las compilaciones y versiones](https://github.com/SergioOficial/Ant-Empire/releases).
+
+> El APK actual es una compilación de prueba firmada con la clave de depuración de GitHub Actions. Si Android no permite instalarla encima de otra compilación por diferencia de firma, desinstala la anterior antes de instalar esta.
+
+## 🎮 Controles actuales
+
+- **Exterior / Hormiguero:** cambia entre la superficie y las cámaras.
 - **Enviar a recolectar:** consigue alimento.
-- **Excavar cámara:** gasta tierra para ampliar el nido.
-- **Criar obrera:** añade un huevo que puede convertirse en obrera.
-- **Pausa:** detiene la simulación.
+- **Excavar cámara:** amplía el nido.
+- **Poner huevo:** aumenta la reserva de huevos.
+- **Entrenar soldado:** crea unidades para defender y atacar.
+- **Música:** activa o desactiva la melodía ambiental original.
+- **Pausa:** detiene la simulación y la música.
 
-## Próximas etapas
-1. IA individual y rutas de feromonas.
-2. Reina, larvas, pupas y ciclo de vida más detallado.
-3. Castas de soldados y combate real con animaciones.
-4. Territorio generado, biomas, clima y especies.
-5. Guardado persistente, progresión y multijugador LAN.
+## 🛠️ Tecnología y compilación
+
+- HTML5, CSS y JavaScript Canvas.
+- Android WebView + Kotlin.
+- Gradle y GitHub Actions.
+- Orientación horizontal.
+- El icono oficial se toma de `IMG-20261209-WA0052.jpg` del repositorio y se incorpora durante la compilación.
+
+Cada push a `main` genera un APK, un artefacto de Actions y una publicación con enlace de descarga directa.
+
+## 🚧 Estado del proyecto
+
+Versión temprana de desarrollo. Ya incluye recursos, población, cámaras, huevos, soldados, animación básica, colonia rival y música ambiental. La IA avanzada, las rutas de feromonas, el ciclo completo de vida, el guardado persistente y el multijugador LAN siguen pendientes.
 
 ## Licencia
-Código del proyecto: MIT. Los recursos gráficos iniciales se dibujan mediante Canvas y CSS, sin paquetes gráficos externos.
+
+Código del proyecto: MIT.
