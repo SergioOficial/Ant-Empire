@@ -3,8 +3,8 @@
   'use strict';
   root.ANT_EMPIRE_VERSION = Object.freeze({
     name: 'Ant Empire',
-    version: '0.4.0',
-    versionCode: 4,
+    version: '0.5.0',
+    versionCode: 5,
     channel: 'public-test',
     packageId: 'com.sergiodev.AntEmpire1',
     platform: 'android',
