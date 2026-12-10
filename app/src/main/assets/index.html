@@ -2,18 +2,29 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#171d16"><title>ANT EMPIRE</title><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#172016"><title>ANT EMPIRE</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
-<header class="topbar"><div class="brand"><span class="antmark">✹</span><div><b>ANT EMPIRE</b><small>SIMULADOR DE COLONIAS</small></div></div><div class="resources"><span>🍯 <b id="food">35</b></span><span>🪨 <b id="soil">20</b></span><span>🐜 <b id="population">6</b></span></div><button id="musicBtn" class="musicbtn" aria-label="Activar música">♫ Música: OFF</button><button id="pauseBtn" class="iconbtn" aria-label="Pausar">Ⅱ</button></header>
-<main>
-<section class="stats"><div><small>COLONIA</small><b>Hormiguero inicial</b></div><div><small>DÍA</small><b id="day">1</b></div><div><small>REINA</small><b class="healthy">SALUDABLE</b></div><div><small>ESTADO</small><b id="status">En desarrollo</b></div></section>
-<section class="world-card"><div class="world-head"><div><span class="eyebrow">TU TERRITORIO</span><h1 id="viewTitle">Superficie</h1></div><div class="tabs"><button class="tab active" data-view="surface">Exterior</button><button class="tab" data-view="nest">Hormiguero</button></div></div>
-<div class="canvas-wrap"><canvas id="world" width="960" height="500" aria-label="Simulación de hormiguero"></canvas><div class="legend" id="legend">🌿 Explora y recoge alimento</div></div>
-<div class="world-actions"><button class="action primary" id="forageBtn">↗ Enviar a recolectar</button><button class="action" id="digBtn">⌁ Excavar cámara <span>🪨 8</span></button><button class="action" id="hatchBtn">＋ Poner huevo <span>🍯 12</span></button><button class="action" id="soldierBtn">⚔ Entrenar soldado <span>🍯 15</span></button></div>
+<section id="menu" class="screen menu-screen">
+  <div class="menu-top"><div class="brand"><span class="antmark">🐜</span><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div><button id="settingsOpen" class="small-btn">⚙ AJUSTES</button></div>
+  <div class="menu-center"><div class="menu-emblem">🐜</div><p class="eyebrow">SIMULADOR DE COLONIAS</p><h1>ANT <span>EMPIRE</span></h1><p class="tagline">Construye. Explora. Sobrevive.</p>
+    <div class="menu-actions"><button id="startCampaign" class="big-btn primary">▶ INICIAR CAMPAÑA</button><button id="startStory" class="big-btn">📖 MODO HISTORIA</button><button id="startFree" class="big-btn">🌿 MODO LIBRE</button><button id="lanBtn" class="big-btn locked" disabled>⌁ MULTIJUGADOR LAN · PRÓXIMAMENTE</button></div>
+  </div>
+  <div class="menu-bottom"><button id="tutorialOpen" class="small-btn">🐜 TUTORIAL</button><button id="creditsToggle" class="small-btn">CRÉDITOS ⬇</button><div id="creditsPanel" class="credits hidden"><b>ANT EMPIRE</b><span>Creado por SergioOficial</span><span>Arte y simulación pixel art · Música original</span><button id="creditsClose">VOLVER AL MENÚ</button></div><span class="version">v0.3 · DESARROLLO</span></div>
 </section>
-<section class="bottom-grid"><article class="panel"><div class="panel-title"><h2>La colonia</h2><span class="live-dot">● ACTIVA</span></div><div class="roles"><div><i>👑</i><b id="workers">4</b><small>Obreras</small></div><div><i>🥚</i><b id="eggs">2</b><small>Huevos</small></div><div><i>⚔️</i><b id="soldiers">0</b><small>Soldados</small></div><div><i>🏠</i><b id="rooms">1</b><small>Cámaras</small></div></div><div class="progress-label"><span>Desarrollo de la colonia</span><b id="progressText">12%</b></div><div class="progress"><i id="progressBar"></i></div></article>
-<article class="panel log-panel"><div class="panel-title"><h2>Registro</h2><span class="eyebrow">ACTIVIDAD RECIENTE</span></div><div id="log" class="log"><p>🐜 Tu reina ha fundado una nueva colonia.</p><p>🌱 Las primeras obreras están explorando.</p></div></article></section>
-</main><footer><span>ANT EMPIRE <b>v0.1.0</b></span><span>Una colonia. Un imperio.</span></footer>
-</div><script src="game.js"></script></body></html>
+<section id="game" class="screen game-screen hidden">
+<header class="topbar"><button id="homeBtn" class="icon-btn">⌂</button><div class="brand compact"><span class="antmark">🐜</span><div><b>ANT EMPIRE</b><small id="modeLabel">CAMPAÑA</small></div></div><div class="resources"><span>🍄 <b id="mushrooms">20</b></span><span>🍯 <b id="honey">0</b></span><span>🪨 <b id="stone">0</b></span><span>🐜 <b id="population">8</b></span></div><button id="musicBtn" class="small-btn music">♫ MÚSICA: OFF</button><button id="pauseBtn" class="icon-btn">Ⅱ</button></header>
+<div class="game-layout">
+ <aside class="side-panel"><div class="panel-heading">TU COLONIA</div><div class="mini-stat"><span>Reina</span><b id="queenStatus">SALUDABLE</b></div><div class="mini-stat"><span>Huevos</span><b id="eggCount">6</b></div><div class="mini-stat"><span>Constructoras</span><b id="builderCount">2</b></div><div class="mini-stat"><span>Obreras</span><b id="workerCount">0</b></div><div class="mini-stat"><span>Exploradores</span><b id="scoutCount">0</b></div><div class="mini-stat"><span>Guerreros</span><b id="warriorCount">0</b></div><div class="side-separator"></div><button id="queenCards" class="side-btn">👑 CARTAS DE HORMIGAS</button><button id="priorityBtn" class="side-btn">⚑ PRIORIDAD: OFF</button><button id="shovelBtn" class="side-btn">⛏ PALA: OFF</button><button id="attackBtn" class="side-btn">⚔ COLONIAS</button><div id="selectionInfo" class="selection-info">Toca a la reina o una zona para ver sus opciones.</div></aside>
+ <section class="world-panel"><div class="world-heading"><div><span class="eyebrow" id="worldSub">HORMIGUERO</span><h2 id="worldTitle">Tu colonia</h2></div><div class="view-switch"><button class="view-btn active" data-view="nest">BAJO TIERRA</button><button class="view-btn" data-view="surface">SUPERFICIE</button></div></div>
+ <div class="canvas-frame"><canvas id="world" width="960" height="560"></canvas><div id="toast" class="toast"></div><div class="map-legend" id="mapLegend">Toca la reina para administrar las cartas.</div></div>
+ <div class="world-toolbar"><span id="toolHint">Selecciona una zona o toca la reina.</span><button id="cancelTool" class="small-btn">CANCELAR ACCIÓN</button></div>
+ </section>
+ <aside class="right-panel"><div class="panel-heading">CONSTRUCCIÓN</div><div id="actionPanel"><p class="muted">Toca una zona para ver qué puedes hacer.</p></div><div class="side-separator"></div><div class="panel-heading">REGISTRO</div><div id="log" class="log"><p>🐜 La reina ha fundado una colonia.</p><p>🥚 Seis huevos esperan eclosionar.</p></div></aside>
+</div>
+<div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">✕</button><div id="modalContent"></div></div></div>
+<footer><span>ANT EMPIRE · <b>SUPERVIVENCIA DE COLONIAS</b></span><span id="dayLabel">DÍA 1 · ZONA 1</span></footer>
+</section>
+</div>
+<script src="game.js"></script></body></html>
