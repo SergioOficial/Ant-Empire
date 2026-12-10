@@ -23,6 +23,9 @@ tasks.named("preBuild").configure {
     dependsOn(downloadLauncherIcon)
 }
 
+val antEmpireVersion = Regex("""version:\\s*'([^']+)'""")
+    .find(file("src/main/assets/version.js").readText())?.groupValues?.get(1) ?: "0.4.0"
+
 android {
     namespace = "com.sergiodev.antempire"
     compileSdk = 35
@@ -32,7 +35,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-        versionName = "0.2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName = antEmpireVersion
     }
 
     compileOptions {
