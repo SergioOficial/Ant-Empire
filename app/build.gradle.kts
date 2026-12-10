@@ -32,7 +32,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-        versionName = "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName = "0.2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
     }
 
     compileOptions {
@@ -46,8 +46,8 @@ android {
 
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
         getByName("debug") {
             isMinifyEnabled = true
