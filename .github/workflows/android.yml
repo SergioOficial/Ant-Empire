@@ -36,7 +36,9 @@ jobs:
           test -s app/src/main/assets/index.html
           test -s app/src/main/assets/style.css
           test -s app/src/main/assets/game.js
+          test -s app/src/main/assets/version.js
           node --check app/src/main/assets/game.js
+          node --check app/src/main/assets/version.js
           grep -qi 'ant empire' app/src/main/assets/index.html
 
       - name: Build Android APK
