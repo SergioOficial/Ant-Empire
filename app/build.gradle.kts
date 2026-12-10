@@ -20,17 +20,22 @@ val downloadLauncherIcon by tasks.registering {
 }
 
 val downloadPixelArtTextures by tasks.registering {
-    val textureFile = layout.projectDirectory.file("src/main/assets/pixel_art_forest.png")
-    outputs.file(textureFile)
+    val textureFiles = listOf(
+        "pixel_art_forest.png" to "https://opengameart.org/sites/default/files/pixel_art_forest.png",
+        "pixel_art_cave.png" to "https://opengameart.org/sites/default/files/cavetileset_0.png"
+    )
+    outputs.files(textureFiles.map { (name, _) -> layout.projectDirectory.file("src/main/assets/$name") })
     doLast {
-        val target = textureFile.asFile
-        target.parentFile.mkdirs()
-        val connection = URL("https://opengameart.org/sites/default/files/pixel_art_forest.png").openConnection()
-        connection.connectTimeout = 20000
-        connection.readTimeout = 30000
-        connection.setRequestProperty("User-Agent", "Ant-Empire-Android-Builder/1.0")
-        connection.getInputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-        require(target.length() > 500L) { "La textura CC0 de bosque no se descargó correctamente." }
+        textureFiles.forEach { (name, assetUrl) ->
+            val target = layout.projectDirectory.file("src/main/assets/$name").asFile
+            target.parentFile.mkdirs()
+            val connection = URL(assetUrl).openConnection()
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.setRequestProperty("User-Agent", "Ant-Empire-Android-Builder/1.0")
+            connection.getInputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+            require(target.length() > 500L) { "La textura CC0 $name no se descargó correctamente." }
+        }
     }
 }
 
