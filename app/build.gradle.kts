@@ -1,3 +1,5 @@
+import java.net.URL
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,7 +12,7 @@ val downloadLauncherIcon by tasks.registering {
     doLast {
         val target = iconFile.asFile
         target.parentFile.mkdirs()
-        java.net.URL(iconUrl).openStream().use { input ->
+        URL(iconUrl).openStream().use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         }
         require(target.length() > 1000L) { "El icono oficial no se descargó correctamente." }
@@ -38,9 +40,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
 
     buildTypes {
-        getByName("release") { isMinifyEnabled = false }
+        getByName("release") {
+            isMinifyEnabled = false
+        }
     }
 }
