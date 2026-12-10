@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
 const W=960,H=560,C=40,COLS=20,ROWS=12;
 const forestTexture=new Image();forestTexture.src='pixel_art_forest.png';const caveTexture=new Image();caveTexture.src='pixel_art_cave.png';
+const antReference=new Image();let antSpriteCanvas=null;antReference.onload=()=>{try{const c=document.createElement('canvas');c.width=antReference.naturalWidth;c.height=antReference.naturalHeight;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(antReference,0,0);const im=q.getImageData(0,0,c.width,c.height);for(let i=0;i<im.data.length;i+=4){const light=Math.min(im.data[i],im.data[i+1],im.data[i+2]);if(im.data[i]>238&&im.data[i+1]>238&&im.data[i+2]>238)im.data[i+3]=0;else if(light>220)im.data[i+3]=Math.min(im.data[i+3],Math.round((238-light)*15));}q.putImageData(im,0,0);antSpriteCanvas=c;}catch(e){console.warn('No se pudo preparar el boceto de hormigas',e)}};antReference.src='ant_reference.jpg';
 const GAME_VERSION=(window.ANT_EMPIRE_VERSION&&window.ANT_EMPIRE_VERSION.version)||'0.6.0';
 const SAVE='ant-empire-colony-v4',VERSION_URL='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/version.json';
 let mode='campaign',view='nest',paused=false,music=false,audio=null,musicTimer=null,musicStep=0,frame=0,eggTimer=0,storyProgress=1,selected=null,tool=null,priority=false,priorityType=null,day=1,zone=1,level=1,food=20,honey=0,stone=12,eggs=[],ants=[],rooms=[],tiles=[],fog=Array.from({length:ROWS},()=>Array(COLS).fill(false)),enemyIndex=0,toastTimer=0,lastTime=0,tutorialStep=0;
@@ -119,9 +120,25 @@ function renderNest(){
  if(tool==='shovel'){ctx.strokeStyle='#f2d06b';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(2,2,W-4,H-4);ctx.setLineDash([])}
 }
 function drawAnts(outside){
- for(const a of ants){if(!a.alive||(outside&&a.type==='builder')||!!a.outside!==outside)continue;const x=a.x,y=a.y,walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;const walk=walking?Math.sin(a.phase*2.6):0,s=antTypes[a.type].size*(a.type==='queen'?1.7:1);ctx.save();ctx.translate(Math.round(x/2)*2,Math.round(y/2)*2);ctx.scale(a.tx<x?-1:1,1);
- const col=antTypes[a.type].color;ctx.fillStyle='#211912';if(walking){for(let i=0;i<3;i++){const step=Math.round(walk*3);ctx.fillRect((-4+i*3)*s,-1+(i%2)*2,2*s,6*s+step);ctx.fillRect((3+i*3)*s,-1+(i%2)*2,2*s,6*s-step)}}
- ctx.fillStyle=col;ctx.fillRect(-10*s,-4*s,8*s,8*s);ctx.fillRect(-1*s,-5*s,7*s,9*s);ctx.fillRect(7*s,-6*s,7*s,9*s);ctx.fillStyle='#e3b16c';ctx.fillRect(10*s,-5*s,3*s,2*s);ctx.strokeStyle='#261a14';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(9*s,-5*s);ctx.lineTo(12*s,-10*s);ctx.lineTo(15*s,-11*s);ctx.stroke();ctx.restore();
+ ctx.imageSmoothingEnabled=false;
+ for(const a of ants){
+  if(!a.alive||(outside&&a.type==='builder')||!!a.outside!==outside)continue;
+  const walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;
+  const s=antTypes[a.type].size*(a.type==='queen'?1.45:1);
+  ctx.save();ctx.translate(Math.round(a.x/2)*2,Math.round(a.y/2)*2);
+  if(a.tx<a.x)ctx.scale(-1,1);
+  if(antSpriteCanvas){
+   const nw=antReference.naturalWidth,nh=antReference.naturalHeight;
+   const red=['warrior','defender'].includes(a.type);
+   const sx=red?nw*.46:nw*.12,sy=red?nh*.27:nh*.49,sw=red?nw*.43:nw*.48,sh=red?nh*.42:nh*.36;
+   const bob=walking?Math.sin(a.phase*2.6)*2:0;
+   ctx.drawImage(antSpriteCanvas,sx,sy,sw,sh,-19*s,-14*s+bob,38*s,28*s);
+  }else{
+   const walk=walking?Math.sin(a.phase*2.6):0,col=antTypes[a.type].color;
+   ctx.fillStyle='#211912';if(walking){for(let i=0;i<3;i++){const step=Math.round(walk*3);ctx.fillRect((-4+i*3)*s,-1+(i%2)*2,2*s,6*s+step);ctx.fillRect((3+i*3)*s,-1+(i%2)*2,2*s,6*s-step)}}
+   ctx.fillStyle=col;ctx.fillRect(-10*s,-4*s,8*s,8*s);ctx.fillRect(-1*s,-5*s,7*s,9*s);ctx.fillRect(7*s,-6*s,7*s,9*s);ctx.fillStyle='#e3b16c';ctx.fillRect(10*s,-5*s,3*s,2*s);
+  }
+  ctx.restore();
  }
 }
 function renderSurface(){
@@ -188,6 +205,8 @@ function startGame(nextMode){if(nextMode==='story'){const names=['El despertar',
 function launchGame(nextMode){const requestedLevel=level;paused=false;view='nest';$('menu').classList.add('hidden');$('game').classList.remove('hidden');const hasSave=load(),previousMode=mode,savedLevel=level;if(!hasSave||previousMode!==nextMode){mode=nextMode;fresh()}else{mode=nextMode}if(nextMode==='story'){level=requestedLevel;zone=Math.ceil(level/3);enemyIndex=Math.min(2,Math.floor((level-1)/3));const e=enemies[enemyIndex];if(e&&!(hasSave&&previousMode==='story'&&savedLevel===requestedLevel))e.health=[100,140,180][enemyIndex]+((level-1)%3)*40;}$('worldTitle').textContent='Tu colonia';$('worldSub').textContent='HORMIGUERO';document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view==='nest'));updateUI();renderActionPanel();checkPatches();save();syncMusic()}
 function home(){save();paused=true;syncMusic();$('game').classList.add('hidden');$('menu').classList.remove('hidden');}
 $('startCampaign').onclick=()=>startGame('campaign');$('startStory').onclick=()=>startGame('story');$('startFree').onclick=()=>startGame('free');$('settingsOpen').onclick=openSettings;$('tutorialOpen').onclick=tutorial;$('creditsToggle').onclick=()=>$('creditsPanel').classList.toggle('hidden');$('creditsClose').onclick=()=>$('creditsPanel').classList.add('hidden');$('homeBtn').onclick=home;
+// WebView-safe menu bindings: delegated pointer/click handlers keep every menu action reachable.
+document.addEventListener('click',e=>{const b=e.target.closest('#startCampaign,#startStory,#startFree,#settingsOpen,#tutorialOpen,#creditsToggle,#creditsClose');if(!b)return;e.preventDefault();try{if(b.id==='startCampaign')startGame('campaign');else if(b.id==='startStory')startGame('story');else if(b.id==='startFree')startGame('free');else if(b.id==='settingsOpen')openSettings();else if(b.id==='tutorialOpen')tutorial();else if(b.id==='creditsToggle')$('creditsPanel').classList.toggle('hidden');else $('creditsPanel').classList.add('hidden')}catch(err){console.error('Menu action failed',err);const panel=$('creditsPanel');panel.classList.remove('hidden');panel.textContent='Error al abrir la opción: '+(err&&err.message?err.message:'desconocido')}} ,true);
 $('modalClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 $('musicBtn').onclick=()=>{music=!music;syncMusic()};$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';syncMusic();toast(paused?'Partida pausada':'Partida reanudada')};
 $('queenCards').onclick=openCards;$('priorityBtn').onclick=()=>{const selectedRoom=selected?zoneAt(selected.x,selected.y):null;if(selectedRoom){selectedRoom.priority=!selectedRoom.priority;priority=selectedRoom.priority;priorityType=selectedRoom.type;toast(roomName(selectedRoom.type)+' · prioridad '+(selectedRoom.priority?'activada':'desactivada'))}else{priority=!priority;priorityType=priority?'all':null;rooms.filter(r=>r.type!=='queen').forEach(r=>r.priority=priority);toast(priority?'Prioridad para todas las obras activada':'Prioridad de obras desactivada')}updateUI();renderActionPanel();save()};$('shovelBtn').onclick=()=>{tool=tool==='shovel'?null:'shovel';updateUI();$('toolHint').textContent=tool?'Pala activa: toca bloques de tierra para excavar.':'Selecciona una zona o toca la reina.'};$('attackBtn').onclick=attackEnemy;$('cancelTool').onclick=()=>{tool=null;updateUI()};
