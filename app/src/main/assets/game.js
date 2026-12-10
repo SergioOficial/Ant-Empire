@@ -101,5 +101,5 @@ document.getElementById('digBtn').onclick=()=>{if(soil<8){log('🪨 No tienes su
 document.getElementById('hatchBtn').onclick=()=>{if(food<12){log('🍯 Necesitas 12 unidades de alimento.');return}food-=12;eggs++;log('🥚 La reina puso un nuevo huevo.');ui()};
 document.getElementById('soldierBtn').onclick=()=>{if(food<15){log('🍯 Necesitas 15 unidades de alimento.');return}food-=15;soldiers++;ants.push(ant(260,360,'soldier'));log('⚔️ Una obrera se especializó como soldado.');ui()};
 canvas.addEventListener('pointerdown',e=>{if(view!=='surface')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>600&&y>285&&y<405){if(soldiers===0){log('⚠️ Aún no tienes soldados para atacar.');return}food+=Math.max(0,soldiers*2);log('⚔️ ¡Tus soldados defendieron el territorio y encontraron alimento!');ui()}});
-ui();musicStart();draw();
+ui();musicStart();document.addEventListener('pointerdown',()=>{if(musicEnabled&&!paused)musicStart()},{once:true});draw();
 })();
