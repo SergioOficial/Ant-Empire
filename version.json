@@ -1,7 +1,7 @@
 {
   "name": "Ant Empire",
-  "version": "0.3.0",
-  "versionCode": 3,
+  "version": "0.4.0",
+  "versionCode": 4,
   "status": "public-test-build",
   "platform": "android",
   "orientation": "landscape",
