@@ -11,7 +11,7 @@ const antTypes={
  worker:{name:'Obrera',color:'#b86a38',size:.86,cost:3,desc:'Recolecta hongos y miel. Cada hongo vale 5 piezas.'},
  scout:{name:'Exploradora',color:'#d2a64c',size:.9,cost:5,desc:'Descubre el mapa y revela colonias enemigas.'},
  defender:{name:'Defensora',color:'#a34f36',size:1.12,cost:6,desc:'Protege el hormiguero y ocupa cuarteles.'},
- warrior:{name:'Guerrero',color:'#7f382c',size:1.28,cost:8,desc:'Ataca colonias enemigas y después regresa. Se desbloquea en campaña.'}
+ warrior:{name:'Guerrero',color:'#7f382c',size:1.28,cost:8,desc:'Ataca colonias enemigas. Los enviados no regresan de la expedición.'}
 };
 const enemies=[
  {name:'Panal de abejas',kind:'bee',need:4,health:100,reward:18,desc:'Las abejas protegen el panal. Al derrotarlas obtendrás miel. Cada insecto causa 2 puntos de daño por golpe.'},
@@ -39,7 +39,7 @@ function canStore(type){const capacity=roomCapacity('warehouse')*3;return capaci
 function log(msg){const p=document.createElement('p');p.textContent=msg;$('log').prepend(p);while($('log').children.length>9)$('log').lastChild.remove()}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:4,mode,day,zone,level,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}))}catch(e){console.warn('Save error',e)}}
-function load(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||(s.v!==3&&s.v!==4))return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);level=Number(s.level)||1;return true}catch(e){return false}}
+function load(){try{let raw=localStorage.getItem(SAVE),s=JSON.parse(raw||'null');if(!s){const legacy=localStorage.getItem('ant-empire-colony-v3');s=JSON.parse(legacy||'null')}if(!s||(s.v!==3&&s.v!==4))return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);level=Number(s.level)||1;if(s.v===3){save();try{localStorage.removeItem('ant-empire-colony-v3')}catch(e){}}return true}catch(e){return false}}
 function updateUI(){
  $('mushrooms').textContent=Math.floor(food);$('honey').textContent=Math.floor(honey);$('stone').textContent=Math.floor(stone);$('population').textContent=population();
  $('eggCount').textContent=eggs.length;$('builderCount').textContent=count('builder');$('workerCount').textContent=count('worker');$('scoutCount').textContent=count('scout');$('warriorCount').textContent=count('warrior')+count('defender');
