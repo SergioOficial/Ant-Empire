@@ -23,7 +23,7 @@ tasks.named("preBuild").configure {
     dependsOn(downloadLauncherIcon)
 }
 
-val antEmpireVersion = Regex("""version:\\s*'([^']+)'""")
+val antEmpireVersion = Regex("""version:\s*'([^']+)'""")
     .find(file("src/main/assets/version.js").readText())?.groupValues?.get(1) ?: "0.4.0"
 
 android {
