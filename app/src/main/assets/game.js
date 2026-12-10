@@ -96,6 +96,14 @@ function renderNest(){
  for(const r of rooms){const px=r.x*C,py=r.y*C;ctx.strokeStyle=r.type==='queen'?'#f0d38b':'#d8b17b';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,r.w*C-4,r.h*C-4);ctx.fillStyle='#2b2118';ctx.font='bold 11px monospace';ctx.fillText(roomName(r.type).toUpperCase(),px+7,py+14);if(r.priority){ctx.fillStyle='#f3d46e';ctx.fillText('★',px+r.w*C-18,py+17)}if(!r.complete&&r.type!=='queen'){ctx.fillStyle='#fff1c8';ctx.fillText('OBRA '+r.stage+'/3',px+5,py+31)}}
  for(const e of eggs){const x=e.x*C+20,y=e.y*C+21;ctx.fillStyle='#f7e7c4';ctx.beginPath();ctx.ellipse(x,y,7,10,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x-3,y-6,3,3)}
  drawAnts(false);
+ // The queen stays visible at the heart of her 6x7 royal chamber.
+ const queenX=5*C,queenY=5.5*C;
+ ctx.fillStyle='rgba(25,17,12,.35)';ctx.fillRect(queenX-30,queenY+12,66,7);
+ ctx.fillStyle='#593020';ctx.fillRect(queenX-29,queenY-7,25,27);ctx.fillRect(queenX-2,queenY-11,22,29);ctx.fillRect(queenX+21,queenY-13,23,29);
+ ctx.fillStyle='#c58a42';ctx.fillRect(queenX-25,queenY-9,19,20);ctx.fillRect(queenX+1,queenY-13,14,22);ctx.fillRect(queenX+24,queenY-15,17,21);
+ ctx.fillStyle='#f0d18a';ctx.fillRect(queenX+33,queenY-9,5,4);
+ ctx.strokeStyle='#593020';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(queenX+25,queenY-13);ctx.lineTo(queenX+32,queenY-24);ctx.lineTo(queenX+40,queenY-25);ctx.stroke();
+ for(let i=0;i<3;i++){ctx.fillRect(queenX-12+i*14,queenY+15,3,8);ctx.fillRect(queenX-18+i*14,queenY+17,3,7)}
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!fog[y][x]){ctx.fillStyle='#090e0bcc';ctx.fillRect(x*C,y*C,C,C)}
  if(selected){ctx.strokeStyle='#ffe18a';ctx.lineWidth=3;ctx.strokeRect(selected.x*C+2,selected.y*C+2,C-4,C-4)}
  if(tool==='shovel'){ctx.strokeStyle='#f2d06b';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(2,2,W-4,H-4);ctx.setLineDash([])}
