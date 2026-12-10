@@ -2,12 +2,11 @@
   "name": "Ant Empire",
   "version": "0.5.0",
   "versionCode": 5,
-  "status": "public-test-build",
+  "status": "public-test",
   "platform": "android",
   "orientation": "landscape",
-  "build": "github-actions-debug",
-  "icon": "IMG-20261209-WA0052.jpg",
-  "patchManifest": "version.json",
-  "patchCheck": "online-version-check",
+  "applicationId": "com.sergiodev.AntEmpire1",
+  "developer": "SergioOficial",
+  "patches": true,
   "download": "https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk"
 }
