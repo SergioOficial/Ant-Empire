@@ -1,51 +1,63 @@
 # 🐜 ANT EMPIRE
 
-**Simulador de colonias · Pixel art 2.5D · Android horizontal**
+**Estrategia de colonias · Pixel art 2.5D · Android horizontal**
 
-Ant Empire es un juego de estrategia y gestión de hormigueros. Dirige una reina, organiza constructoras, obreras y exploradoras, excava túneles, administra recursos y prepara tu colonia para enfrentarse a otras especies.
+Ant Empire es un juego de estrategia y gestión de hormigueros. Cuida a la reina, organiza las castas, excava galerías, administra recursos y envía expediciones contra colonias rivales.
 
 ## 📲 Descargar para Android
 
 [**⬇️ DESCARGAR APK DIRECTAMENTE**](https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk)
 
-[Ver todas las versiones](https://github.com/SergioOficial/Ant-Empire/releases)
+[Ver compilaciones y versiones](https://github.com/SergioOficial/Ant-Empire/releases)
 
-## 🎮 Sistemas del juego
+## 🎮 Sistemas incluidos
 
-- Menú principal con campaña, modo historia, modo libre, tutorial y ajustes.
-- Juego horizontal con interfaz fija, sin desplazamiento de pantalla.
-- Hormiguero por bloques: tierra excavable, piedra indestructible y túneles.
-- Cámara inicial de la reina de 6 × 7 bloques y seis huevos.
-- Constructoras para excavar, construir y atender la cámara de la reina.
-- Obreras para recolectar hongos y miel; cada hongo equivale a cinco piezas.
-- Exploradoras para descubrir el mapa y localizar colonias enemigas.
-- Cuarteles con capacidad de un guerrero por bloque y almacenes por recurso.
-- Construcciones por tres etapas de dos piezas de alimento cada una.
-- Huevos con eclosión de dos segundos.
-- Prioridad de zonas, herramienta de pala, registro de actividad y guardado local.
-- Música ambiental original y comprobación online de versión mediante `version.json`.
+- Menú principal, modo historia, modo libre, tutorial del Profesor Hormiga, ajustes y créditos.
+- Pantalla horizontal con interfaz fija.
+- Hormiguero de bloques con tierra excavable, piedra indestructible, túneles y cámaras.
+- Cámara real inicial de 6 × 7 bloques, reina permanente y seis huevos iniciales.
+- Ciclo de puesta de huevos; eclosión de dos segundos y capacidad limitada por la cámara real.
+- Constructoras que caminan a los trabajos, excavan y construyen por tres fases de dos hongos.
+- Prioridad por cámara/zona para ordenar los trabajos de construcción.
+- Obreras que salen al bosque, recogen cinco unidades y regresan al hormiguero.
+- Exploradoras que salen y revelan el territorio.
+- Almacén con capacidad base y ampliación por bloques.
+- Cuarteles con capacidad de un guerrero por bloque.
+- Cartas de cinco castas seleccionables: constructoras, obreras, exploradoras, defensoras y guerreros.
+- Expediciones contra panal de abejas, nido de termitas y colonia de hormigas rojas.
+- Guardado local con migración de partidas anteriores.
+- Música, comprobador de versión y manifiesto remoto.
 
-## 🐝 Colonias rivales
+## 🌳 Arte pixel art
 
-1. Panal de abejas: al derrotarlo se obtiene miel.
+Las texturas de bosque y cueva se descargan durante la compilación y se empaquetan dentro de la APK para funcionar sin conexión. Se utiliza renderizado de pixel art con suavizado desactivado.
+
+Créditos de recursos:
+- Pixel Art Forest Tilesets — AdebGameSoft, CC0, OpenGameArt.
+- Cave Tileset — GrafxKid, CC0, OpenGameArt.
+- 2D Tilesets — kddove85, CC0, OpenGameArt.
+
+## 🐜 Colonias rivales
+
+1. Panal de abejas: recompensa de miel.
 2. Nido de termitas: recompensa de piedra.
 3. Colonia de hormigas rojas: recompensa de hongos.
 
-Los ataques requieren guerreros; las obreras y constructoras no atacan colonias.
+Los guerreros son la casta que participa en las expediciones; los enviados no regresan.
 
-## 🛠️ Tecnología y compilación
+## 🛠️ Compilación
 
-- HTML5, CSS y JavaScript Canvas.
-- Android WebView + Kotlin.
-- Gradle 8.9, Java 17 y GitHub Actions.
-- Orientación horizontal.
-- El icono oficial se toma de `IMG-20261209-WA0052.jpg` durante la compilación.
-- Cada push a `main` genera un APK, un artefacto de Actions y una publicación de descarga.
+- HTML5, CSS y JavaScript Canvas dentro de Android WebView.
+- Kotlin, Gradle 8.9 y Java 17.
+- GitHub Actions compila el APK en cada push a `main`.
+- Cada compilación publica un artefacto y un APK en Releases.
+- Identificador Android: `com.sergiodev.AntEmpire1`.
+- Versión de juego: **0.6.0**.
 
-## Estado
+## Estado del proyecto
 
-Versión 0.3.0 en desarrollo público. El multijugador LAN está planificado para una actualización futura. El comprobador online informa de nuevas versiones; la instalación de una versión nueva se realiza mediante el APK publicado.
+El juego está en desarrollo público. El multijugador LAN todavía no está implementado y aparece como próximamente. Las compilaciones actuales usan firma de depuración; no son paquetes firmados para Google Play.
 
 ## Licencia
 
-Código del proyecto: MIT.
+Código del proyecto: MIT. Los recursos gráficos mantienen sus licencias originales indicadas arriba.
