@@ -135,7 +135,20 @@ function renderSurface(){
  ctx.fillStyle='#294d28';ctx.font='bold 15px monospace';ctx.fillText('ENTRADA DEL HORMIGUERO',145,438);
  for(const p of FORAGE_SPOTS){ctx.fillStyle='#e4d7bb';ctx.fillRect(p.x-4,p.y-2,9,5);ctx.fillStyle='#c95753';ctx.fillRect(p.x-7,p.y-8,14,7);ctx.fillStyle='#fff0d5';ctx.fillRect(p.x-2,p.y-7,3,2);ctx.fillStyle='#6d472e';ctx.fillRect(p.x-1,p.y-2,3,7)}
  drawAnts(true);
- const enemy=enemies[enemyIndex%enemies.length];ctx.fillStyle='#755038';ctx.fillRect(680,320,150,75);ctx.fillStyle='#e1b87a';ctx.fillRect(695,300,120,24);ctx.fillStyle='#38251b';ctx.fillRect(740,310,28,22);ctx.fillStyle='#fff2cb';ctx.font='bold 13px monospace';ctx.fillText(enemy.name.toUpperCase(),660,285);
+ const enemy=enemies[enemyIndex%enemies.length];
+ // Pixel-art enemy colonies: honeycomb, termite mound, or red-ant hill.
+ if(enemy.kind==='bee'){
+  ctx.fillStyle='#9a5b25';ctx.fillRect(704,330,112,58);ctx.fillStyle='#d89a32';ctx.fillRect(716,310,88,68);ctx.fillStyle='#f4c64f';ctx.fillRect(728,302,64,12);ctx.fillRect(720,322,80,8);ctx.fillStyle='#7b451e';ctx.fillRect(734,340,52,38);
+  for(let yy=322;yy<370;yy+=16)for(let xx=724+(yy%32?8:0);xx<800;xx+=16){ctx.fillStyle='#ffe18a';ctx.fillRect(xx,yy,7,7);ctx.fillStyle='#b87528';ctx.fillRect(xx+2,yy+2,3,3)}
+  for(let i=0;i<4;i++){const bx=680+i*38,by=290+(i%2)*24;ctx.fillStyle='#fff0c4';ctx.fillRect(bx,by,9,5);ctx.fillRect(bx+10,by-3,8,5);ctx.fillStyle='#e6b63d';ctx.fillRect(bx+5,by+4,12,6);ctx.fillRect(bx+16,by+2,6,7);ctx.fillStyle='#33231a';ctx.fillRect(bx+19,by+3,3,2);ctx.fillRect(bx+7,by+10,2,5);ctx.fillRect(bx+15,by+10,2,5)}
+ }else if(enemy.kind==='termite'){
+  ctx.fillStyle='#573b2b';ctx.fillRect(690,370,150,22);ctx.fillStyle='#9a6744';ctx.fillRect(708,342,116,30);ctx.fillRect(728,318,76,28);ctx.fillRect(748,300,38,22);ctx.fillStyle='#c18a5d';ctx.fillRect(738,326,12,5);ctx.fillRect(780,346,10,5);ctx.fillStyle='#35241d';ctx.fillRect(730,360,12,12);ctx.fillRect(790,356,14,15);
+  for(let i=0;i<5;i++){const bx=700+i*27,by=386-(i%2)*15;ctx.fillStyle='#b78a58';ctx.fillRect(bx,by,10,6);ctx.fillRect(bx+8,by-2,6,6);ctx.fillStyle='#34231a';ctx.fillRect(bx+11,by,2,2);ctx.fillRect(bx+2,by+6,2,4);ctx.fillRect(bx+9,by+6,2,4)}
+ }else{
+  ctx.fillStyle='#4d2b24';ctx.fillRect(690,370,150,22);ctx.fillStyle='#9c4936';ctx.fillRect(708,344,116,28);ctx.fillRect(728,324,76,22);ctx.fillStyle='#c36b45';ctx.fillRect(744,310,44,16);ctx.fillStyle='#351d19';ctx.fillRect(722,358,15,12);ctx.fillRect(790,355,16,14);
+  for(let i=0;i<6;i++){const bx=690+i*25,by=395-(i%3)*17;ctx.fillStyle='#8d382c';ctx.fillRect(bx,by,11,6);ctx.fillRect(bx+9,by-2,7,6);ctx.fillStyle='#201613';ctx.fillRect(bx+13,by,2,2);ctx.fillRect(bx+2,by+6,2,4);ctx.fillRect(bx+10,by+6,2,4)}
+ }
+ ctx.fillStyle='#fff2cb';ctx.font='bold 13px monospace';ctx.fillText(enemy.name.toUpperCase(),660,285);
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!fog[y][x]){ctx.fillStyle='#0a120dcc';ctx.fillRect(x*C,y*C,C,C)}
  if(selected){ctx.strokeStyle='#ffe18a';ctx.lineWidth=3;ctx.strokeRect(selected.x*C+2,selected.y*C+2,C-4,C-4)}
 }
