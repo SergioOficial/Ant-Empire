@@ -52,7 +52,7 @@ Los guerreros son la casta que participa en las expediciones; los enviados no re
 - GitHub Actions compila el APK en cada push a `main`.
 - Cada compilación publica un artefacto y un APK en Releases.
 - Identificador Android: `com.sergiodev.AntEmpire1`.
-- Versión de juego: **0.6.0**.
+- Versión de juego: **0.6.1**.
 
 ## Estado del proyecto
 
@@ -61,3 +61,10 @@ El juego está en desarrollo público. El multijugador LAN todavía no está imp
 ## Licencia
 
 Código del proyecto: MIT. Los recursos gráficos mantienen sus licencias originales indicadas arriba.
+
+
+### Arte personalizado v0.6.1
+- `menu_background.jpg`: ilustración horizontal del bosque usada como fondo del menú.
+- `ant_reference.jpg`: boceto de dos hormigas usado como base visual de los sprites del juego; se elimina el fondo blanco al cargarlo.
+- Las imágenes originales permanecen en la raíz como fuentes del proceso de compilación.
+- Pantalla Android inmersiva sin márgenes blancos y controles de menú reforzados para WebView.
