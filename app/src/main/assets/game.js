@@ -109,7 +109,7 @@ function renderNest(){
  if(tool==='shovel'){ctx.strokeStyle='#f2d06b';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(2,2,W-4,H-4);ctx.setLineDash([])}
 }
 function drawAnts(outside){
- for(const a of ants){if(!a.alive)continue;const x=a.x,y=a.y,walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;const walk=walking?Math.sin(a.phase*2.6):0,s=antTypes[a.type].size*(a.type==='queen'?1.7:1);ctx.save();ctx.translate(Math.round(x/2)*2,Math.round(y/2)*2);ctx.scale(a.tx<x?-1:1,1);
+ for(const a of ants){if(!a.alive||(outside&&a.type==='builder'))continue;const x=a.x,y=a.y,walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;const walk=walking?Math.sin(a.phase*2.6):0,s=antTypes[a.type].size*(a.type==='queen'?1.7:1);ctx.save();ctx.translate(Math.round(x/2)*2,Math.round(y/2)*2);ctx.scale(a.tx<x?-1:1,1);
  const col=antTypes[a.type].color;ctx.fillStyle='#211912';if(walking){for(let i=0;i<3;i++){const step=Math.round(walk*3);ctx.fillRect((-4+i*3)*s,-1+(i%2)*2,2*s,6*s+step);ctx.fillRect((3+i*3)*s,-1+(i%2)*2,2*s,6*s-step)}}
  ctx.fillStyle=col;ctx.fillRect(-10*s,-4*s,8*s,8*s);ctx.fillRect(-1*s,-5*s,7*s,9*s);ctx.fillRect(7*s,-6*s,7*s,9*s);ctx.fillStyle='#e3b16c';ctx.fillRect(10*s,-5*s,3*s,2*s);ctx.strokeStyle='#261a14';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(9*s,-5*s);ctx.lineTo(12*s,-10*s);ctx.lineTo(15*s,-11*s);ctx.stroke();ctx.restore();
  }
