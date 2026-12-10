@@ -30,7 +30,7 @@ function fresh(){
  addAnt('builder',2);addAnt('worker',2);addAnt('scout',1);
  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(Math.abs(x-5)<7&&Math.abs(y-5)<6)fog[y][x]=true;
 }
-function addAnt(type,count=1){for(let i=0;i<count;i++){const p=spawnPoint(type);ants.push({id:Date.now()+Math.random(),type,x:p.x,y:p.y,tx:p.x,ty:p.y,phase:rng(0,6),speed:rng(.7,1.2),carry:0,state:'idle',alive:true,attackCooldown:0})}}
+function addAnt(type,count=1){for(let i=0;i<count;i++){const p=spawnPoint(type);ants.push({id:Date.now()+Math.random(),type,x:p.x,y:p.y,tx:p.x,ty:p.y,phase:rng(0,6),speed:rng(.7,1.2),carry:0,state:'idle',outside:false,task:null,alive:true,attackCooldown:0})}}
 function spawnPoint(type){const r=rooms.find(r=>r.type==='queen');return{x:(r.x+r.w/2)*C,y:(r.y+r.h/2)*C}}
 function count(type){return ants.filter(a=>a.type===type&&a.alive).length}
 function population(){return 1+ants.filter(a=>a.alive).length+eggs.length}
@@ -80,13 +80,13 @@ function tileAt(x,y){return tiles[y]&&tiles[y][x]}
 function buildRoom(type,x,y){
  const size=type==='queen'?{w:2,h:2}:{w:1,h:1};if(!tileAt(x,y)||tileAt(x,y).kind!=='tunnel'){toast('Construye sobre un túnel excavado.');return}
  for(let yy=y-1;yy<=y+size.h;yy++)for(let xx=x-1;xx<=x+size.w;xx++){if(xx<0||yy<0||xx>=COLS||yy>=ROWS)continue;const z=zoneAt(xx,yy);if(z&&z.type!=='tunnel'){toast('Deja al menos un bloque libre entre zonas.');return}}
- if(count('builder')<1){toast('Necesitas una constructora.');return}
+ const builder=ants.find(a=>a.type==='builder'&&a.alive&&!a.task);if(!builder){toast('Necesitas una constructora libre.');return}
  const cost=6;if(food<2){toast('Necesitas 2 hongos para iniciar la primera fase.');return}
- food-=2;const room={id:Date.now()+Math.random(),type,x,y,w:size.w,h:size.h,stage:1,priority:false,cost,paid:2};rooms.push(room);tileAt(x,y).kind='building';if(type==='queen')for(let yy=y;yy<y+size.h;yy++)for(let xx=x;xx<x+size.w;xx++)tileAt(xx,yy).kind='queen';log('🏗️ Las constructoras comenzaron una nueva zona.');toast('Construcción iniciada: etapa 1/3');updateUI();renderActionPanel();save();
+ food-=2;const room={id:Date.now()+Math.random(),type,x,y,w:size.w,h:size.h,stage:1,priority:false,cost,paid:2,work:0};rooms.push(room);tileAt(x,y).kind='building';builder.task={type:'build',roomId:room.id,work:0};builder.tx=(x+size.w/2)*C;builder.ty=(y+size.h/2)*C;builder.state='working';if(type==='queen')for(let yy=y;yy<y+size.h;yy++)for(let xx=x;xx<x+size.w;xx++)tileAt(xx,yy).kind='queen';log('🏗️ La constructora se dirige a la nueva zona.');toast('Construcción iniciada: fase 1/3 · 2 hongos');updateUI();renderActionPanel();save();
 }
 function finishBuild(r){if(food<2){r.waitingResources=true;return false}food-=2;r.paid=(r.paid||2)+2;r.stage++;r.waitingResources=false;if(r.stage>=3){r.complete=true;for(let yy=r.y;yy<r.y+r.h;yy++)for(let xx=r.x;xx<r.x+r.w;xx++)tileAt(xx,yy).kind=r.type;log('🏠 Zona terminada: '+roomName(r.type)+'. Coste total: 6 hongos.');toast('¡Construcción terminada!')}else{toast('Construcción: etapa '+r.stage+'/3 · 2 hongos');}updateUI();save();return true}
 function roomName(t){return({queen:'Zona de la reina',warehouse:'Almacén',barracks:'Cuartel',tunnel:'Túnel'})[t]||t}
-function dig(x,y){const t=tileAt(x,y);if(!t)return;if(t.kind==='stone'){toast('La piedra no se puede romper.');return}if(t.kind!=='soil'){toast('Solo puedes excavar bloques de tierra.');return}if(count('builder')<1){toast('No tienes constructoras.');return}t.kind='tunnel';log('⛏️ Una constructora abrió un túnel.');updateUI();save()}
+function dig(x,y){const t=tileAt(x,y);if(!t)return;if(t.kind==='stone'){toast('La piedra no se puede romper.');return}if(t.kind!=='soil'){toast('Solo puedes excavar bloques de tierra.');return}const builder=ants.find(a=>a.type==='builder'&&a.alive&&!a.task);if(!builder){toast('No tienes una constructora libre.');return}builder.task={type:'dig',x,y,work:0};builder.tx=(x+.5)*C;builder.ty=(y+.5)*C;builder.state='working';toast('La constructora va hacia el bloque.');save()}
 function renderActionPanel(){
  const panel=$('actionPanel');if(!selected){panel.innerHTML='<p class="muted">Toca una zona o la reina para ver sus opciones.</p>';return}
  const {x,y}=selected,r=zoneAt(x,y),t=tileAt(x,y);
@@ -116,7 +116,7 @@ function renderNest(){
  if(tool==='shovel'){ctx.strokeStyle='#f2d06b';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(2,2,W-4,H-4);ctx.setLineDash([])}
 }
 function drawAnts(outside){
- for(const a of ants){if(!a.alive||(outside&&a.type==='builder'))continue;const x=a.x,y=a.y,walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;const walk=walking?Math.sin(a.phase*2.6):0,s=antTypes[a.type].size*(a.type==='queen'?1.7:1);ctx.save();ctx.translate(Math.round(x/2)*2,Math.round(y/2)*2);ctx.scale(a.tx<x?-1:1,1);
+ for(const a of ants){if(!a.alive||(outside&&a.type==='builder')||!!a.outside!==outside)continue;const x=a.x,y=a.y,walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;const walk=walking?Math.sin(a.phase*2.6):0,s=antTypes[a.type].size*(a.type==='queen'?1.7:1);ctx.save();ctx.translate(Math.round(x/2)*2,Math.round(y/2)*2);ctx.scale(a.tx<x?-1:1,1);
  const col=antTypes[a.type].color;ctx.fillStyle='#211912';if(walking){for(let i=0;i<3;i++){const step=Math.round(walk*3);ctx.fillRect((-4+i*3)*s,-1+(i%2)*2,2*s,6*s+step);ctx.fillRect((3+i*3)*s,-1+(i%2)*2,2*s,6*s-step)}}
  ctx.fillStyle=col;ctx.fillRect(-10*s,-4*s,8*s,8*s);ctx.fillRect(-1*s,-5*s,7*s,9*s);ctx.fillRect(7*s,-6*s,7*s,9*s);ctx.fillStyle='#e3b16c';ctx.fillRect(10*s,-5*s,3*s,2*s);ctx.strokeStyle='#261a14';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(9*s,-5*s);ctx.lineTo(12*s,-10*s);ctx.lineTo(15*s,-11*s);ctx.stroke();ctx.restore();
  }
@@ -137,21 +137,22 @@ function renderSurface(){
 }
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);if(view==='nest')renderNest();else renderSurface();requestAnimationFrame(draw)}
 function reveal(){for(let i=0;i<3;i++){const a=ants.filter(a=>a.type==='scout')[i];if(!a)continue;const cx=Math.floor(a.x/C),cy=Math.floor(a.y/C);for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++)if(fog[y]&&fog[y][x]!==undefined)fog[y][x]=true}}
-function randomMove(a){const targets=rooms.filter(r=>r.complete||r.type==='queen');const r=targets[Math.floor(Math.random()*targets.length)]||rooms[0];a.tx=clamp((r.x+r.w/2)*C+rng(-30,30),40,W-40);a.ty=clamp((r.y+r.h/2)*C+rng(-25,25),40,H-40);a.state='moving'}
+const FORAGE_SPOTS=[{x:470,y:230},{x:585,y:190},{x:760,y:250},{x:840,y:430},{x:610,y:470},{x:400,y:455},{x:140,y:300}];
+function randomMove(a){if(a.type==='builder'){if(a.task){const r=a.task.type==='build'?rooms.find(q=>q.id===a.task.roomId):null;const x=a.task.type==='dig'?a.task.x:r?.x||2,y=a.task.type==='dig'?a.task.y:r?.y||2;a.tx=(x+.5)*C;a.ty=(y+.5)*C;return}const r=preferredRoom('queen')||rooms[0];a.tx=(r.x+r.w/2)*C+rng(-15,15);a.ty=(r.y+r.h/2)*C+rng(-15,15);a.state='idle';return}if(a.type==='worker'){if(!a.outside){a.state='to_exit';a.tx=260;a.ty=380}else{const p=FORAGE_SPOTS[Math.floor(Math.random()*FORAGE_SPOTS.length)];a.state='forage_move';a.tx=p.x;a.ty=p.y}return}if(a.type==='scout'){if(!a.outside){a.state='to_exit';a.tx=260;a.ty=380}else{a.state='scouting';a.tx=rng(80,W-80);a.ty=rng(150,H-60)}return}const targets=rooms.filter(r=>r.complete||r.type==='queen');const r=targets[Math.floor(Math.random()*targets.length)]||rooms[0];a.tx=clamp((r.x+r.w/2)*C+rng(-30,30),40,W-40);a.ty=clamp((r.y+r.h/2)*C+rng(-25,25),40,H-40);a.state='moving'}
 function update(dt){
  if(paused)return;frame+=dt;
- for(const a of ants){if(!a.alive)continue;const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);if(d>.8){const step=Math.min(d,a.speed*dt*34);a.x+=dx/d*step;a.y+=dy/d*step;a.phase+=dt*10}else if(Math.random()<dt*.22)randomMove(a);if(a.attackCooldown>0)a.attackCooldown-=dt}
+ for(const a of ants){if(!a.alive)continue;const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);if(d>.8){const step=Math.min(d,a.speed*dt*34);a.x+=dx/d*step;a.y+=dy/d*step;a.phase+=dt*10}else{if(a.type==='builder'&&a.task){if(a.task.type==='dig'){const t=tileAt(a.task.x,a.task.y);if(t&&t.kind==='soil'){t.kind='tunnel';log('⛏️ Una constructora excavó un túnel.');updateUI();save()}a.task=null;a.state='idle'}else if(a.task.type==='build'){const room=rooms.find(r=>r.id===a.task.roomId);if(!room||room.complete){a.task=null;a.state='idle'}else{a.task.work=(a.task.work||0)+dt;if(a.task.work>=2.5){if(food>=2){finishBuild(room);a.task.work=0;if(room.complete){a.task=null;a.state='idle'}}else if(!room.waitingResources){room.waitingResources=true;toast('La constructora espera 2 hongos para continuar.')}}}}}else if(a.type==='worker'){if(a.state==='to_exit'){a.outside=true;a.state='foraging';a.tx=FORAGE_SPOTS[0].x;a.ty=FORAGE_SPOTS[0].y}else if(a.state==='forage_move'){a.carry=5;a.state='to_nest';a.tx=260;a.ty=380}else if(a.state==='to_nest'){a.outside=false;a.state='deposit';const q=preferredRoom('queen')||rooms[0];a.tx=(q.x+q.w/2)*C;a.ty=(q.y+q.h/2)*C}else if(a.state==='deposit'){food+=a.carry||5;a.carry=0;a.state='idle';log('🍄 Una obrera entregó 5 unidades de hongos.');updateUI();save()}else if(Math.random()<dt*.22)randomMove(a)}else if(a.type==='scout'){if(a.state==='to_exit'){a.outside=true;a.state='scouting';randomMove(a)}else if(a.outside&&Math.random()<dt*.22)randomMove(a);else if(!a.outside&&Math.random()<dt*.22)randomMove(a)}else if(Math.random()<dt*.22)randomMove(a)}if(a.attackCooldown>0)a.attackCooldown-=dt}
  // eggs hatch exactly after two seconds of simulation time
  for(let i=eggs.length-1;i>=0;i--){eggs[i].remaining-=dt;if(eggs[i].remaining<=0){eggs.splice(i,1);addAnt('worker');log('🥚 ¡Un huevo eclosionó! Nació una obrera.');updateUI()}}
  // construction advances in three food-funded stages, each costing two mushrooms
  const buildQueue=rooms.filter(r=>r.type!=='queen'&&!r.complete).sort((a,b)=>(b.priority?1:0)-(a.priority?1:0));
  if(buildQueue.length&&count('builder')>0){const target=buildQueue[0];if(target.stage<3&&Math.random()<dt*.18)finishBuild(target)}
  // Obreras priorizan el almacén marcado; cada hongo equivale a cinco unidades.
- if(Math.random()<dt*.12&&count('worker')>0&&canStore('food')){const gain=count('worker');food+=gain*5;log('🍄 Las obreras recolectaron '+gain+' hongos y los llevaron al '+(preferredRoom('warehouse')?'almacén':'depósito provisional')+'.');updateUI()}
+ // La recolección ahora ocurre al salir al bosque y regresar físicamente a la cámara real.
  
  // Builders care for the queen first whenever eggs are being laid; other duties wait.
  if(eggs.length>0&&count('builder')>0){const queenRoom=rooms.find(r=>r.type==='queen');if(queenRoom)queenRoom.lastAttended=day}
- if(count('scout')>0&&Math.random()<dt*.4)reveal();
+ if(count('scout')>0&&ants.some(a=>a.type==='scout'&&a.outside))reveal();
  if(frame>75){frame=0;day++;save();updateUI()}
 }
 function selectCell(x,y){
