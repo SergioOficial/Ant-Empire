@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
 const W=960,H=560,C=40,COLS=20,ROWS=12;
-const forestTexture=new Image();forestTexture.src='pixel_art_forest.png';
+const forestTexture=new Image();forestTexture.src='pixel_art_forest.png';const caveTexture=new Image();caveTexture.src='pixel_art_cave.png';
 const GAME_VERSION=(window.ANT_EMPIRE_VERSION&&window.ANT_EMPIRE_VERSION.version)||'0.4.0';
 const SAVE='ant-empire-colony-v4',VERSION_URL='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/version.json';
 let mode='campaign',view='nest',paused=false,music=false,audio=null,musicTimer=null,musicStep=0,frame=0,selected=null,tool=null,priority=false,priorityType=null,day=1,zone=1,level=1,food=20,honey=0,stone=12,eggs=[],ants=[],rooms=[],tiles=[],fog=Array.from({length:ROWS},()=>Array(COLS).fill(false)),enemyIndex=0,toastTimer=0,lastTime=0,tutorialStep=0;
@@ -101,7 +101,7 @@ function renderActionPanel(){
 function renderNest(){
  ctx.fillStyle='#39271d';ctx.fillRect(0,0,W,H);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=tiles[y][x],px=x*C,py=y*C;
   const seed=(x*17+y*31)%7;let c=t.kind==='stone'?'#65665f':t.kind==='soil'?'#81502f':t.kind==='tunnel'?'#2b211b':t.kind==='queen'?'#bd8d51':t.kind==='warehouse'?'#9c713d':t.kind==='barracks'?'#985b3d':'#95613e';
-  ctx.fillStyle=c;ctx.fillRect(px+1,py+1,C-2,C-2);
+  ctx.fillStyle=c;ctx.fillRect(px+1,py+1,C-2,C-2);if(t.kind==='soil'&&caveTexture.complete&&caveTexture.naturalWidth){ctx.save();ctx.globalAlpha=.30;ctx.drawImage(caveTexture,0,0,96,96,px+1,py+1,C-2,C-2);ctx.restore()}
   if(t.kind==='soil'||t.kind==='stone'){const rock=t.kind==='stone';ctx.fillStyle=rock?'#85877e':'#a96d43';ctx.fillRect(px+3,py+3,34,4);ctx.fillStyle=rock?'#4a4c47':'#5b3826';ctx.fillRect(px+3,py+34,34,4);ctx.fillStyle=rock?'#a4a69a':'#bb8050';ctx.fillRect(px+5+(seed*3),py+11,4,3);ctx.fillRect(px+22,py+23+(seed%3),6,3);ctx.fillStyle=rock?'#53554f':'#633d29';ctx.fillRect(px+11,py+18,3,4);ctx.fillRect(px+30,py+9,3,3)}else if(t.kind==='tunnel'){ctx.fillStyle='#201914';ctx.fillRect(px+3,py+3,34,34);ctx.fillStyle='#493528';ctx.fillRect(px+6,py+6,28,28);ctx.fillStyle='#5c4532';ctx.fillRect(px+8,py+8,24,3);ctx.fillRect(px+8,py+29,24,3)}else{ctx.fillStyle='rgba(255,226,170,.18)';ctx.fillRect(px+4,py+4,30,3);ctx.fillStyle='rgba(45,25,15,.2)';ctx.fillRect(px+4,py+33,30,3)}}
  for(const r of rooms){const px=r.x*C,py=r.y*C;ctx.strokeStyle=r.type==='queen'?'#f0d38b':'#d8b17b';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,r.w*C-4,r.h*C-4);ctx.fillStyle='#2b2118';ctx.font='bold 11px monospace';ctx.fillText(roomName(r.type).toUpperCase(),px+7,py+14);if(r.priority){ctx.fillStyle='#f3d46e';ctx.fillText('★',px+r.w*C-18,py+17)}if(!r.complete&&r.type!=='queen'){ctx.fillStyle='#fff1c8';ctx.fillText('OBRA '+r.stage+'/3',px+5,py+31)}}
  for(const e of eggs){const x=e.x*C+20,y=e.y*C+21;ctx.fillStyle='#f7e7c4';ctx.beginPath();ctx.ellipse(x,y,7,10,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x-3,y-6,3,3)}
