@@ -1,147 +1,162 @@
 (()=>{'use strict';
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-const W=960,H=500;
-// Render a low-resolution framebuffer and scale it with nearest-neighbour filtering.
-canvas.width=480;canvas.height=250;ctx.imageSmoothingEnabled=false;
-let view='surface',paused=false,tick=0,food=35,soil=20,workers=4,soldiers=0,eggs=2,rooms=1,day=1;
-let ants=[],particles=[],musicEnabled=true,audioCtx=null,musicTimer=null,noteIndex=0,ambientStarted=false;
-const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const melody=[392,440,523.25,440,349.23,392,493.88,392,329.63,392,440,523.25,493.88,440,392,349.23];
-const ant=(x,y,type='worker')=>({x,y,type,phase:rand(0,Math.PI*2),speed:rand(.45,1),dir:Math.random()<.5?-1:1,task:Math.random()<.6?'food':'wander',carry:Math.random()<.22,targetX:x+rand(-90,90),targetY:y+rand(-45,45),pause:rand(0,100)});
-for(let i=0;i<workers;i++)ants.push(ant(250+rand(-30,30),350+rand(-20,20)));
-for(let i=0;i<soldiers;i++)ants.push(ant(270,350,'soldier'));
-const queen={x:226,y:247,phase:0};
-
-const SAVE_KEY='ant-empire-save-v1';
-function loadGame(){
- try{
-  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
-  const s=JSON.parse(raw);
-  for(const k of ['food','soil','workers','soldiers','eggs','rooms','day','tick'])if(Number.isFinite(s[k]))window[k]=s[k];
-  food=Math.max(0,Number(s.food)||35);soil=Math.max(0,Number(s.soil)||20);
-  workers=Math.max(1,Number(s.workers)||4);soldiers=Math.max(0,Number(s.soldiers)||0);
-  eggs=Math.max(0,Number(s.eggs)||0);rooms=Math.max(1,Number(s.rooms)||1);day=Math.max(1,Number(s.day)||1);tick=Math.max(0,Number(s.tick)||0);
-  if(Array.isArray(s.ants)&&s.ants.length<250)ants=s.ants.filter(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)).map(a=>({...a}));
-  if(s.queen&&Number.isFinite(s.queen.x)&&Number.isFinite(s.queen.y))Object.assign(queen,s.queen);
- }catch(e){console.warn('No se pudo cargar la partida',e)}
+const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
+const W=960,H=560,C=40,COLS=20,ROWS=12;
+const SAVE='ant-empire-colony-v3',VERSION_URL='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/version.json';
+let mode='campaign',view='nest',paused=false,music=false,audio=null,musicTimer=null,musicStep=0,frame=0,selected=null,tool=null,priority=false,priorityType=null,day=1,zone=1,food=20,honey=0,stone=12,eggs=[],ants=[],rooms=[],tiles=[],fog=Array.from({length:ROWS},()=>Array(COLS).fill(false)),enemyIndex=0,toastTimer=0,lastTime=0,tutorialStep=0;
+const rng=(a,b)=>a+Math.random()*(b-a),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const antTypes={
+ queen:{name:'Reina',color:'#c58a42',size:1.65,cost:0,desc:'La madre de la colonia. Nunca abandona su cámara.'},
+ builder:{name:'Constructora',color:'#a8754c',size:1.0,cost:4,desc:'Excava túneles, construye cámaras y atiende los huevos.'},
+ worker:{name:'Obrera',color:'#b86a38',size:.86,cost:3,desc:'Recolecta hongos y miel. Cada hongo vale 5 piezas.'},
+ scout:{name:'Exploradora',color:'#d2a64c',size:.9,cost:5,desc:'Descubre el mapa y revela colonias enemigas.'},
+ defender:{name:'Defensora',color:'#a34f36',size:1.12,cost:6,desc:'Protege el hormiguero y ocupa cuarteles.'},
+ warrior:{name:'Guerrero',color:'#7f382c',size:1.28,cost:8,desc:'Ataca colonias enemigas y después regresa. Se desbloquea en campaña.'}
+};
+const enemies=[
+ {name:'Panal de abejas',kind:'bee',need:4,health:100,reward:18,desc:'Las abejas protegen el panal. Al derrotarlas obtendrás miel. Cada insecto causa 2 puntos de daño por golpe.'},
+ {name:'Nido de termitas',kind:'termite',need:6,health:140,reward:25,desc:'Las termitas defienden sus galerías. Sus patrullas golpean a los atacantes: 2 puntos de daño por insecto.'},
+ {name:'Colonia de hormigas rojas',kind:'ants',need:8,health:180,reward:32,desc:'Una colonia rival organizada. Necesitarás un grupo numeroso de guerreros. Cada defensor enemigo causa 2 puntos de daño.'}
+];
+function fresh(){
+ tiles=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>({kind:(x===0||y===0||x===COLS-1||y===ROWS-1)?'stone':(Math.random()<.11?'stone':'soil'),x,y})));
+ rooms=[];ants=[];eggs=[];food=20;honey=0;stone=12;day=1;zone=1;enemyIndex=0;selected=null;tool=null;priority=false;priorityType=null;
+ // A six-by-seven queen chamber is the only pre-built zone.
+ const queenRoom={id:1,type:'queen',x:2,y:2,w:6,h:7,priority:false};rooms.push(queenRoom);
+ for(let y=2;y<9;y++)for(let x=2;x<8;x++)tiles[y][x].kind='queen';
+ for(let i=0;i<6;i++)eggs.push({x:3+(i%3),y:4+Math.floor(i/3)*2,remaining:2});
+ addAnt('builder',2);addAnt('worker',2);addAnt('scout',1);
+ for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(Math.abs(x-5)<7&&Math.abs(y-5)<6)fog[y][x]=true;
 }
-function saveGame(){
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({food,soil,workers,soldiers,eggs,rooms,day,tick,ants,queen,version:1,savedAt:Date.now()}));}
- catch(e){console.warn('No se pudo guardar la partida',e)}
+function addAnt(type,count=1){for(let i=0;i<count;i++){const p=spawnPoint(type);ants.push({id:Date.now()+Math.random(),type,x:p.x,y:p.y,tx:p.x,ty:p.y,phase:rng(0,6),speed:rng(.7,1.2),carry:0,state:'idle',alive:true,attackCooldown:0})}}
+function spawnPoint(type){const r=rooms.find(r=>r.type==='queen');return{x:(r.x+r.w/2)*C,y:(r.y+r.h/2)*C}}
+function count(type){return ants.filter(a=>a.type===type&&a.alive).length}
+function population(){return 1+ants.filter(a=>a.alive).length+eggs.length}
+function log(msg){const p=document.createElement('p');p.textContent=msg;$('log').prepend(p);while($('log').children.length>9)$('log').lastChild.remove()}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:3,mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}))}catch(e){console.warn('Save error',e)}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||s.v!==3)return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);return true}catch(e){return false}}
+function updateUI(){
+ $('mushrooms').textContent=Math.floor(food);$('honey').textContent=Math.floor(honey);$('stone').textContent=Math.floor(stone);$('population').textContent=population();
+ $('eggCount').textContent=eggs.length;$('builderCount').textContent=count('builder');$('workerCount').textContent=count('worker');$('scoutCount').textContent=count('scout');$('warriorCount').textContent=count('warrior')+count('defender');
+ $('queenStatus').textContent='SALUDABLE';$('modeLabel').textContent=mode==='free'?'MODO LIBRE':mode==='story'?'HISTORIA':'CAMPAÑA';$('dayLabel').textContent='DÍA '+day+' · ZONA '+zone;
+ $('priorityBtn').textContent='⚑ PRIORIDAD: '+(priority?'ON':'OFF');$('priorityBtn').classList.toggle('active',priority);$('shovelBtn').textContent='⛏ PALA: '+(tool==='shovel'?'ON':'OFF');$('shovelBtn').classList.toggle('active',tool==='shovel');
 }
-loadGame();
-
-function note(freq,delay=0){if(!audioCtx||audioCtx.state!=='running')return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.018,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+.8);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.82)}
-function musicStart(){if(!musicEnabled||paused||document.hidden)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx)audioCtx=new AC();audioCtx.resume().then(()=>{if(!musicTimer){const play=()=>{if(!musicEnabled||paused||document.hidden)return;note(melody[noteIndex%melody.length]);if(noteIndex%4===0)note(melody[(noteIndex+4)%melody.length]/2,.08);noteIndex++};play();musicTimer=setInterval(play,720)};document.getElementById('musicBtn').textContent='♫ Música: ON'}).catch(()=>{})}catch(e){}}
-function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});const b=document.getElementById('musicBtn');if(b)b.textContent='♫ Música: '+(musicEnabled?'ON':'OFF')}
-function syncMusic(){if(musicEnabled&&!paused&&!document.hidden)musicStart();else musicStop()}
-function log(s){const el=document.getElementById('log'),p=document.createElement('p');p.textContent=s;el.prepend(p);while(el.children.length>5)el.lastChild.remove()}
-function ui(){saveGame();for(const [id,v] of Object.entries({food:Math.floor(food),soil,population:workers+soldiers+1,workers,soldiers,eggs,rooms,day}))document.getElementById(id).textContent=v;const p=Math.min(100,Math.floor((workers+soldiers+rooms+eggs)/50*100));document.getElementById('progressText').textContent=p+'%';document.getElementById('progressBar').style.width=p+'%';document.getElementById('status').textContent=paused?'Pausada':'En desarrollo'}
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-function line(x,y,x2,y2,c,w=2){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
-function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
-function oval3D(x,y,rx,ry,base,light,dark){const g=ctx.createRadialGradient(x-rx*.34,y-ry*.48,Math.max(1,rx*.08),x,y,Math.max(rx,ry)*1.15);g.addColorStop(0,light);g.addColorStop(.48,base);g.addColorStop(1,dark);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
-function groundShadow(x,y,rx,ry,alpha=.25){ctx.fillStyle='rgba(20,19,13,'+alpha+')';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
-function texture(seed,amount,colors,minY,maxY,size=3){for(let i=0;i<amount;i++){const x=(i*seed*17+Math.sin(i*91.7)*10000)%W,y=minY+((i*seed*31+Math.cos(i*23.2)*10000)%(maxY-minY));rect(x,y,size+(i%4),size,colors[i%colors.length])}}
-function drawGrassTuft(x,y,s=1){line(x,y,x-5*s,y-10*s,'#3c6534',2*s);line(x,y,x+1*s,y-14*s,'#4b783a',2*s);line(x,y,x+7*s,y-8*s,'#638b42',2*s);rect(x-2*s,y,5*s,2*s,'#705438')}
-function drawFlower(x,y){rect(x-1,y,2,6,'#3d6a34');rect(x-4,y-4,3,3,'#e6d58a');rect(x+1,y-5,3,3,'#f1e4b4');rect(x+2,y,3,3,'#e6d58a');rect(x-3,y+1,3,3,'#f1e4b4')}
-function drawAnt(a,scale=1){
- const x=Math.round(a.x/2)*2,y=Math.round((a.y+Math.sin(a.phase)*1.3)/2)*2;
- const walk=Math.sin(a.phase*2.8),s=scale*(a.type==='soldier'?1.28:1);
- ctx.save();groundShadow(x,y+7*s,10*s,2.8*s,.34);ctx.translate(x,y);ctx.scale(a.dir,1);
- const shell=a.type==='soldier'?'#8d3024':'#563326',shade=a.type==='soldier'?'#401b17':'#281b16',light=a.type==='soldier'?'#c65b3d':'#956044';
- // Six articulated legs, deliberately snapped to the pixel grid.
- for(let i=0;i<3;i++){
-  const yy=(i-1)*3*s,step=Math.round(walk*(i%2?1:-1)*2*s);
-  line((-2+i*3)*s,yy,(-5+i*3)*s+step,yy+5*s,'#211714',2*s);
-  line((-5+i*3)*s+step,yy+5*s,(-8+i*3)*s+step,yy+7*s,'#211714',2*s);
-  line((2+i*3)*s,yy,(5+i*3)*s-step,yy+5*s,'#211714',2*s);
-  line((5+i*3)*s-step,yy+5*s,(8+i*3)*s-step,yy+7*s,'#211714',2*s);
+function note(freq,delay=0){if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.015,t+.1);g.gain.exponentialRampToValueAtTime(.0001,t+.65);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.7)}
+const tune=[392,440,523,440,349,392,494,392,330,392,440,523,494,440,392,349];
+function musicStart(){if(!music||paused||document.hidden)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();audio.resume().then(()=>{if(!musicTimer){const play=()=>{if(!music||paused||document.hidden)return;note(tune[musicStep%tune.length]);if(musicStep%4===0)note(tune[(musicStep+4)%tune.length]/2,.08);musicStep++};play();musicTimer=setInterval(play,760)}$('musicBtn').textContent='♫ MÚSICA: ON'})}catch(e){}}
+function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audio&&audio.state==='running')audio.suspend().catch(()=>{});$('musicBtn').textContent='♫ MÚSICA: '+(music?'ON':'OFF')}
+function syncMusic(){if(music&&!paused&&!document.hidden)musicStart();else musicStop()}
+function showModal(html){$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}
+function closeModal(){$('modal').classList.add('hidden')}
+const cards=['builder','worker','scout','defender','warrior'];
+function openCards(){
+ const html='<h2>🐜 Cartas de hormigas</h2><p>En cada partida puedes utilizar hasta cinco tipos de cartas. Elige una para añadir hormigas a tu colonia. Los guerreros se desbloquean al avanzar en la campaña.</p><div class="card-grid">'+cards.map(t=>{const d=antTypes[t],locked=t==='warrior'&&mode==='free'?false:t==='warrior'&&zone<2;const cost=t==='worker'?3+count('worker')*2:d.cost;return '<button class="ant-card" data-card="'+t+'" '+(locked?'disabled':'')+'><b>'+d.name+(locked?' 🔒':'')+'</b><span>'+d.desc+'</span><small>Coste: 🍄 '+cost+' · En colonia: '+count(t)+'</small></button>'}).join('')+'</div>';
+ showModal(html);$('modalContent').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const t=b.dataset.card;recruit(t);closeModal()});
+}
+function recruit(type){
+ if(!cards.includes(type))return;if(type==='warrior'&&mode!=='free'&&zone<2){toast('Desbloquea guerreros en la zona 2.');return}
+ const cost=type==='worker'?3+count('worker')*2:antTypes[type].cost;
+ if(food<cost){toast('Necesitas '+cost+' hongos.');return}
+ food-=cost;addAnt(type);log('🐜 Se unió una nueva '+antTypes[type].name.toLowerCase()+'.');updateUI();save();renderActionPanel();
+}
+function tutorial(){
+ const steps=[
+ ['¡Bienvenido a tu hormiguero!','Toca a la reina, que permanece siempre dentro de su cámara, para abrir las cartas de hormigas.'],
+ ['Las cartas de hormigas','Puedes utilizar hasta cinco tipos de cartas por partida. Las obreras recolectan, las constructoras excavan y construyen, y las exploradoras revelan el mapa.'],
+ ['Construye con cabeza','Toca una casilla vacía para seleccionarla. Usa el panel de construcción para crear almacenes, cuarteles o ampliar la zona de la reina. Deja al menos un bloque libre entre zonas.'],
+ ['Excava túneles','Activa la pala en el lado izquierdo y toca bloques de tierra para que las constructoras abran túneles. La piedra no se puede romper.'],
+ ['Explora y ataca','Las exploradoras revelan el territorio. Solo los guerreros atacan colonias enemigas; tras el ataque regresan al hormiguero. ¡Buena suerte!']
+ ];
+ tutorialStep=0;const draw=()=>{const s=steps[tutorialStep];showModal('<div class="tutorial-ant">🐜</div><h2>PROFESOR HORMIGA · '+(tutorialStep+1)+'/5</h2><h3>'+s[0]+'</h3><p>'+s[1]+'</p><div class="tutorial-next"><button id="tutExit">VOLVER AL MENÚ</button><button id="tutNext">'+(tutorialStep===4?'¡A JUGAR!':'SIGUIENTE →')+'</button></div>');$('tutNext').onclick=()=>{if(tutorialStep===4){closeModal();return}tutorialStep++;draw()};$('tutExit').onclick=closeModal};draw();
+}
+function zoneAt(x,y){return rooms.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)}
+function tileAt(x,y){return tiles[y]&&tiles[y][x]}
+function buildRoom(type,x,y){
+ const size=type==='queen'?{w:2,h:2}:{w:1,h:1};if(!tileAt(x,y)||tileAt(x,y).kind!=='tunnel'){toast('Construye sobre un túnel excavado.');return}
+ for(let yy=y-1;yy<=y+size.h;yy++)for(let xx=x-1;xx<=x+size.w;xx++){if(xx<0||yy<0||xx>=COLS||yy>=ROWS)continue;const z=zoneAt(xx,yy);if(z&&z.type!=='tunnel'){toast('Deja al menos un bloque libre entre zonas.');return}}
+ if(count('builder')<1){toast('Necesitas una constructora.');return}
+ const cost=type==='warehouse'?10:type==='barracks'?8:12;if(food<cost){toast('Faltan '+cost+' hongos.');return}
+ food-=2;const room={id:Date.now()+Math.random(),type,x,y,w:size.w,h:size.h,stage:1,priority:false,cost};rooms.push(room);tileAt(x,y).kind='building';if(type==='queen')for(let yy=y;yy<y+size.h;yy++)for(let xx=x;xx<x+size.w;xx++)tileAt(xx,yy).kind='queen';log('🏗️ Las constructoras comenzaron una nueva zona.');toast('Construcción iniciada: etapa 1/3');updateUI();renderActionPanel();save();
+}
+function finishBuild(r){if(food<2){r.stage=2;return}food-=2;r.stage++;if(r.stage>=3){r.complete=true;for(let yy=r.y;yy<r.y+r.h;yy++)for(let xx=r.x;xx<r.x+r.w;xx++)tileAt(xx,yy).kind=r.type;log('🏠 Zona terminada: '+roomName(r.type)+'.');toast('¡Construcción terminada!')}else{toast('Construcción: etapa '+r.stage+'/3');}updateUI();save()}
+function roomName(t){return({queen:'Zona de la reina',warehouse:'Almacén',barracks:'Cuartel',tunnel:'Túnel'})[t]||t}
+function dig(x,y){const t=tileAt(x,y);if(!t)return;if(t.kind==='stone'){toast('La piedra no se puede romper.');return}if(t.kind!=='soil'){toast('Solo puedes excavar bloques de tierra.');return}if(count('builder')<1){toast('No tienes constructoras.');return}t.kind='tunnel';log('⛏️ Una constructora abrió un túnel.');updateUI();save()}
+function renderActionPanel(){
+ const panel=$('actionPanel');if(!selected){panel.innerHTML='<p class="muted">Toca una zona o la reina para ver sus opciones.</p>';return}
+ const {x,y}=selected,r=zoneAt(x,y),t=tileAt(x,y);
+ if(r){if(r.type==='queen'){panel.innerHTML='<p class="muted">👑 Zona de la reina · '+r.w+'×'+r.h+' bloques · '+eggs.length+' huevos</p><button class="action-btn" id="panelCards">🐜 Abrir cartas de hormigas</button><button class="action-btn" id="panelExpand">＋ Ampliar zona de reina · 🍄 12</button>';$('panelCards').onclick=openCards;$('panelExpand').onclick=()=>{tool='queen';toast('Toca un túnel para ampliar la cámara.')}}else{panel.innerHTML='<p class="muted">'+roomName(r.type)+' · '+(r.complete?'Construida':'Construcción '+r.stage+'/3')+'</p><button class="action-btn" id="roomPriority">⚑ Prioridad: '+(r.priority?'ON':'OFF')+'</button>'+(r.type==='warehouse'?'<p class="muted">Las obreras llevan aquí primero los hongos y la miel.</p>':'')+(r.type==='barracks'?'<p class="muted">Capacidad: '+(r.complete?1:0)+' guerrero por bloque.</p>':'');$('roomPriority').onclick=()=>{r.priority=!r.priority;priorityType=r.type;updateUI();renderActionPanel()}}return}
+ if(t.kind==='soil'||t.kind==='stone'){panel.innerHTML='<p class="muted">Bloque de '+(t.kind==='stone'?'piedra':'tierra')+'.</p><button class="action-btn" id="digHere">⛏ Excavar bloque</button>';$('digHere').onclick=()=>dig(x,y);return}
+ if(t.kind==='tunnel'){panel.innerHTML='<p class="muted">Túnel vacío. Elige qué construir aquí.</p><button class="action-btn" data-build="warehouse">📦 Almacén · 🍄 10</button><button class="action-btn" data-build="barracks">⚔ Cuartel · 🍄 8</button><button class="action-btn" data-build="queen">👑 Ampliar reina · 🍄 12</button>';panel.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>buildRoom(b.dataset.build,x,y));return}
+ panel.innerHTML='<p class="muted">Bloque de la colonia.</p>';
+}
+function renderNest(){
+ ctx.fillStyle='#39271d';ctx.fillRect(0,0,W,H);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=tiles[y][x],px=x*C,py=y*C;
+  let c=t.kind==='stone'?'#737267':t.kind==='soil'?'#8b5a37':t.kind==='tunnel'?'#34271f':t.kind==='queen'?'#c59a60':t.kind==='warehouse'?'#ad874b':t.kind==='barracks'?'#a66c4a':'#95613e';
+  ctx.fillStyle=c;ctx.fillRect(px+1,py+1,C-2,C-2);if(t.kind==='soil'||t.kind==='stone'){ctx.fillStyle=t.kind==='stone'?'#99978a':'#ad7950';ctx.fillRect(px+5,py+6,10,3);ctx.fillRect(px+23,py+25,7,3);ctx.fillStyle='#513725';ctx.fillRect(px+9,py+17,3,3)}else if(t.kind==='tunnel'){ctx.fillStyle='#51402e';ctx.fillRect(px+6,py+7,28,26)}}
+ for(const r of rooms){const px=r.x*C,py=r.y*C;ctx.strokeStyle=r.type==='queen'?'#f0d38b':'#d8b17b';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,r.w*C-4,r.h*C-4);ctx.fillStyle='#2b2118';ctx.font='bold 11px monospace';ctx.fillText(roomName(r.type).toUpperCase(),px+7,py+14);if(r.priority){ctx.fillStyle='#f3d46e';ctx.fillText('★',px+r.w*C-18,py+17)}if(!r.complete&&r.type!=='queen'){ctx.fillStyle='#fff1c8';ctx.fillText('OBRA '+r.stage+'/3',px+5,py+31)}}
+ for(const e of eggs){const x=e.x*C+20,y=e.y*C+21;ctx.fillStyle='#f7e7c4';ctx.beginPath();ctx.ellipse(x,y,7,10,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x-3,y-6,3,3)}
+ drawAnts(false);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!fog[y][x]){ctx.fillStyle='#090e0bcc';ctx.fillRect(x*C,y*C,C,C)}
+ if(selected){ctx.strokeStyle='#ffe18a';ctx.lineWidth=3;ctx.strokeRect(selected.x*C+2,selected.y*C+2,C-4,C-4)}
+ if(tool==='shovel'){ctx.strokeStyle='#f2d06b';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(2,2,W-4,H-4);ctx.setLineDash([])}
+}
+function drawAnts(outside){
+ for(const a of ants){if(!a.alive)continue;const x=a.x,y=a.y,walking=Math.hypot(a.tx-a.x,a.ty-a.y)>.6;const walk=walking?Math.sin(a.phase*2.6):0,s=antTypes[a.type].size*(a.type==='queen'?1.7:1);ctx.save();ctx.translate(Math.round(x/2)*2,Math.round(y/2)*2);ctx.scale(a.tx<x?-1:1,1);
+ const col=antTypes[a.type].color;ctx.fillStyle='#211912';if(walking){for(let i=0;i<3;i++){const step=Math.round(walk*3);ctx.fillRect((-4+i*3)*s,-1+(i%2)*2,2*s,6*s+step);ctx.fillRect((3+i*3)*s,-1+(i%2)*2,2*s,6*s-step)}}
+ ctx.fillStyle=col;ctx.fillRect(-10*s,-4*s,8*s,8*s);ctx.fillRect(-1*s,-5*s,7*s,9*s);ctx.fillRect(7*s,-6*s,7*s,9*s);ctx.fillStyle='#e3b16c';ctx.fillRect(10*s,-5*s,3*s,2*s);ctx.strokeStyle='#261a14';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(9*s,-5*s);ctx.lineTo(12*s,-10*s);ctx.lineTo(15*s,-11*s);ctx.stroke();ctx.restore();
  }
- // Antennae and segmented chitin shell.
- line(8*s,-4*s,11*s,-9*s,shade,2*s);line(11*s,-9*s,14*s,-10*s,shade,2*s);
- line(7*s,-3*s,12*s,-5*s,shade,2*s);
- rect(-12*s,-4*s,10*s,8*s,shade);rect(-11*s,-5*s,8*s,6*s,shell);
- rect(-10*s,-5*s,3*s,2*s,light);rect(-2*s,-4*s,8*s,8*s,shade);
- rect(-1*s,-5*s,6*s,6*s,light);rect(0*s,-5*s,3*s,2*s,'#d18a5d');
- rect(7*s,-5*s,8*s,9*s,shade);rect(8*s,-6*s,6*s,7*s,shell);
- rect(9*s,-6*s,3*s,2*s,light);rect(13*s,-3*s,2*s,2*s,'#f0d39a');
- if(a.carry){rect(-16*s,-10*s,5*s,5*s,'#c99b43');rect(-15*s,-11*s,3*s,2*s,'#f5dc86')}
- ctx.restore();
 }
-function surface(){rect(0,0,W,H,'#8fae59');
-// Layered distant landscape: sky, cloud banks and overlapping hills create 2.5D depth.
-rect(0,0,W,118,'#8fc1cf');rect(0,82,W,40,'#9acbca');
-for(let i=0;i<6;i++){const cx=((i*197+tick*.12)%(W+180))-90,cy=25+(i%3)*19;rect(cx,cy,42,8,'#e5e5c4');rect(cx+10,cy-5,24,8,'#f0edcf');rect(cx+35,cy+2,19,6,'#d6e4c6')}
-for(let i=0;i<7;i++){const x=i*165-45;ellipse(x+55,116,100,34,'#6f9a59');ellipse(x+105,108,76,28,'#7da65f');}
-rect(0,128,W,12,'#789c55');
-/* tiled grass with tonal variation and a visible foreground plane */
-rect(0,140,W,268,'#86a653');
-for(let i=0;i<22;i++){const x=(i*149)%W,y=148+(i*83)%240;rect(x,y,18,3,'#a7bf6a');rect(x+5,y+4,7,2,'#6f9147');}
-for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){const n=(x*7+y*13)%5;rect(x,y,32,32,['#8ba957','#91b15b','#83a251','#97b660','#87a653'][n]);rect(x+4,y+5,12,3,'#9fbd68');rect(x+19,y+20,8,3,'#739348')}
-texture(71,230,['#6f9146','#729247','#a6bd69','#b2c875'],5,455,2);
-for(let i=0;i<36;i++){const x=(i*137)%950,y=170+(i*61)%290;drawGrassTuft(x,y,.65+(i%3)*.2)}
-for(let i=0;i<10;i++)drawFlower(40+i*91,150+(i*43)%270);
-/* distant shrubs and sky movement */
-rect(0,0,W,78,'#789c55');rect(0,68,W,16,'#71934b');for(let i=0;i<8;i++){const x=i*142-25+Math.sin(tick*.008+i)*4;ellipse(x,73,45,20,'#547c43');ellipse(x+17,66,32,18,'#638b49')}
-const sunX=785+Math.sin(tick*.003)*22;ellipse(sunX,38,19,19,'#e9d78a');ellipse(sunX-6,32,7,6,'#f7e7a8');
-/* soil cross-section, rocks and roots */
-rect(0,408,W,92,'#795333');rect(0,408,W,9,'#b38a56');rect(0,417,W,83,'#68452d');texture(47,115,['#986b43','#573a29','#a77a4d','#4e3829'],420,495,4);
-for(let i=0;i<14;i++){const x=(i*83)%930+10,y=429+(i*37)%62;ellipse(x,y,5+(i%3)*2,3,'#4d392a');ellipse(x-1,y-1,2,1,'#a27a4d')}
-for(let i=0;i<8;i++){const x=80+i*117;line(x,410,x+Math.sin(i)*13,448+(i%3)*9,'#4e6535',3);line(x+1,422,x-8,436,'#59753a',2)}
-/* anthill mound with layered shading */
-groundShadow(282,415,150,10,.38);oval3D(282,407,145,17,'#805536','#bd8b54','#4b3022');oval3D(282,398,127,19,'#a87645','#d3a36a','#70472f');oval3D(282,391,106,18,'#bc8a51','#e1b779','#805332');oval3D(282,385,78,15,'#c99a5e','#ebc98a','#8a5c38');
-ellipse(282,391,24,18,'#4b3021');ellipse(282,390,17,13,'#2c2119');rect(268,380,29,8,'#49301f');
-for(let i=0;i<24;i++){const x=190+(i*37)%180,y=365+(i*19)%35;rect(x,y,3,2,i%2?'#d2a66c':'#875a37')}
-/* layered foreground stones, clover and small environmental props */
-for(let i=0;i<16;i++){const x=(i*71+35)%W,y=392+(i%4)*3;ellipse(x,y,9+(i%3)*2,4,'#6b7950');rect(x-3,y-4,6,2,'#a1a47a');}
-for(let i=0;i<9;i++){const x=35+i*103,y=376+(i%3)*7;drawGrassTuft(x,y,1.05);}
-/* rocks and food crumbs */
-for(let i=0;i<9;i++){const x=520+i*31,y=386+(i%3)*5;ellipse(x,y,7,4,'#747b57');ellipse(x-2,y-2,3,1,'#a7a17a')}
-for(let i=0;i<7;i++){const x=655+i*15,y=363+(i%2)*5;rect(x,y,7,6,'#d6b85d');rect(x+1,y-1,3,2,'#f0d88c')}
-for(let i=0;i<5;i++){const x=80+i*18,y=390+(i%2)*4;rect(x,y,5,4,'#d6b85d')}
-drawGrassTuft(80,407,1.5);drawGrassTuft(875,407,1.6);
-/* colony paths */
-ctx.setLineDash([3,6]);line(282,399,668,368,'#d9c18a',2);ctx.setLineDash([]);
-if(!paused){for(const a of ants){a.phase+=.12;if(a.pause>0)a.pause--;else{a.x+=(a.targetX-a.x)*.012*a.speed;a.y+=(a.targetY-a.y)*.012*a.speed;if(Math.hypot(a.targetX-a.x,a.targetY-a.y)<7||Math.random()<.003){a.targetX=rand(180,755);a.targetY=rand(360,405);a.dir=a.targetX<a.x?-1:1;a.pause=rand(5,30)}}}}ants.forEach(a=>drawAnt(a,1.55));
-/* queen is larger and marked */
-drawAnt({x:queen.x,y:queen.y,type:'soldier',phase:tick*.04,dir:1,carry:false},2.2);ellipse(queen.x+8,queen.y-13,3,2,'#e7c66f');
-/* floating dust motes */
-for(let i=0;i<18;i++){const x=(i*59+tick*.25)%W,y=235+(i*31)%150+Math.sin(tick*.025+i)*3;rect(x,y,2,2,'#d7d19b')}
-ctx.fillStyle='#f4e6c0';ctx.font='bold 14px monospace';ctx.fillText('COLONIA PRINCIPAL',205,315);
-ctx.fillStyle='#4d281e';ctx.font='bold 12px monospace';ctx.fillText('RUTA DE RECOLECCIÓN',600,345)}
-function rock(x,y,w,h){groundShadow(x,y+h*.65,w*1.15,h*.5,.32);oval3D(x,y,w,h,'#74604a','#b4a17d','#342d26');rect(x-w*.35,y-h*.4,w*.28,2,'#c5b38c')}
-function nest(){rect(0,0,W,H,'#39291f');rect(0,0,W,40,'#8eb35b');rect(0,40,W,12,'#b7d47a');rect(0,52,W,H-52,'#b17d4c');rect(0,65,W,H-65,'#8a5c39');
-/* soil strata and stipple */
-for(let y=70;y<500;y+=28){rect(0,y,W,3,y%3?'#a9794d':'#68462e');rect(0,y+3,W,1,'rgba(226,177,116,.22)');for(let x=(y*3)%27;x<W;x+=38){const w=2+((x+y)%4);rect(x,y+7,w,2,'#c08a55');rect(x+11,y+15,2,2,'#573925')}}
-texture(53,420,['#72492f','#d09a5f','#5d3b29','#986541','#b17c4c'],75,490,3);
-/* cutaway perimeter and branched tunnel network */
-ctx.fillStyle='#4e3021';ctx.beginPath();ctx.moveTo(75,95);ctx.lineTo(885,95);ctx.lineTo(885,436);ctx.lineTo(75,436);ctx.closePath();ctx.fill();
-ctx.strokeStyle='#d5a36b';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(470,102);ctx.lineTo(470,153);ctx.lineTo(220,153);ctx.lineTo(220,200);ctx.moveTo(470,153);ctx.lineTo(470,200);ctx.moveTo(470,153);ctx.lineTo(720,153);ctx.lineTo(720,200);ctx.moveTo(470,153);ctx.lineTo(470,345);ctx.stroke();
-ctx.strokeStyle='#35251c';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(470,102);ctx.lineTo(470,153);ctx.lineTo(220,153);ctx.lineTo(220,200);ctx.moveTo(470,153);ctx.lineTo(470,200);ctx.moveTo(470,153);ctx.lineTo(720,153);ctx.lineTo(720,200);ctx.moveTo(470,153);ctx.lineTo(470,345);ctx.stroke();
-/* chambers with carved walls */
-const chambers=[{x:115,y:190,w:210,h:132,label:'CÁMARA DE LA REINA',c:'#b98755'},{x:365,y:190,w:210,h:132,label:'CRIADERO',c:'#c49560'},{x:615,y:190,w:210,h:132,label:'ALMACÉN',c:'#b98755'},{x:365,y:345,w:210,h:92,label:'CUARTEL',c:'#a8794e'}];
-for(const r of chambers){rect(r.x-5,r.y-5,r.w+10,r.h+10,'#422a1d');rect(r.x,r.y,r.w,r.h,'#d2a16a');rect(r.x+5,r.y+5,r.w-10,r.h-10,r.c);rect(r.x+8,r.y+8,r.w-16,5,'#e1b77c');rect(r.x+8,r.y+r.h-12,r.w-16,5,'#8b5c3a');ctx.fillStyle='#4d2e1c';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText(r.label,r.x+r.w/2,r.y+22);ctx.textAlign='left';for(let i=0;i<12;i++){const x=r.x+14+(i*31)%(r.w-24),y=r.y+34+(i*17)%(r.h-48);rect(x,y,3,2,i%2?'#e5bd86':'#93633d')}}
-/* queen nest */
-drawAnt({x:222,y:262,type:'soldier',phase:tick*.025,dir:1},3.1);for(let i=0;i<5;i++){ellipse(165+i*21,291,6,8,'#f3e4bb');ellipse(164+i*21,289,3,4,'#fff3d4')}
-/* eggs / larvae */
-for(let i=0;i<Math.min(eggs,20);i++){const x=397+(i%7)*22,y=242+Math.floor(i/7)*19;ellipse(x,y,6,4,'#fff0cf');ellipse(x-1,y-1,2,1,'#fff')}
-/* food piles */
-for(let i=0;i<Math.min(Math.floor(food/2),24);i++){const x=651+(i%6)*22,y=240+Math.floor(i/6)*19;rect(x,y,10,7,'#b88a3e');rect(x+1,y-2,4,2,'#e7c66e');rect(x+6,y+2,2,2,'#f4df9b')}
-/* soldier barracks and moving ants */
-for(let i=0;i<Math.max(3,workers+soldiers);i++){const a=ants[i%Math.max(1,ants.length)];const x=395+(i%7)*24+Math.sin(tick*.025+i)*3,y=390+Math.floor(i/7)*18+Math.cos(tick*.03+i)*2;drawAnt({x,y,type:i<soldiers?'soldier':'worker',phase:tick*.1+i,dir:i%2?1:-1,carry:i%4===0},1.1)}
-for(let i=0;i<14;i++)rock(90+i*57,470+(i%2)*9,7,4);
-ctx.fillStyle='#f5e2c0';ctx.font='bold 13px monospace';ctx.fillText('CORTE DEL HORMIGUERO · SUELO EN CAPAS',95,485)}
-function update(){if(!paused){tick++;if(tick%300===0)saveGame();if(tick%900===0){day++;food=Math.max(0,food-2);if(eggs>0&&food>=3){eggs--;workers++;ants.push(ant(260,360));food-=3;log('🥚 Una larva creció y se convirtió en obrera.')}ui()}if(tick%110===0&&view==='surface'){food+=1;soil+=1}if(tick%240===0&&soldiers>0){log('⚔️ Tus soldados patrullan los túneles y el territorio.')}}}
-function draw(){ctx.setTransform(.5,0,0,.5,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,H);update();if(view==='surface')surface();else nest();requestAnimationFrame(draw)}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('viewTitle').textContent=view==='surface'?'Superficie':'Hormiguero';document.getElementById('legend').textContent=view==='surface'?'🌿 Obreras animadas: exploran, cargan comida y recorren el césped':'🕳️ Cámaras excavadas, huevos, reservas y soldados'}));
-document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶':'Ⅱ';syncMusic();ui()};
-document.getElementById('musicBtn').onclick=()=>{musicEnabled=!musicEnabled;syncMusic()};
-document.addEventListener('visibilitychange',()=>{syncMusic();if(document.hidden)saveGame()});window.addEventListener('pagehide',saveGame);window.addEventListener('beforeunload',saveGame);document.addEventListener('antapphide',musicStop);document.addEventListener('antappshow',()=>{syncMusic()});window.addEventListener('pagehide',musicStop);
-document.getElementById('forageBtn').onclick=()=>{if(paused)return;food+=5;soil+=1;ants.forEach(a=>{a.targetX=650+rand(-40,90);a.targetY=370+rand(-10,20);a.carry=true});log('🍯 Las recolectoras salieron y volvieron con alimento.');ui()};
-document.getElementById('digBtn').onclick=()=>{if(soil<8){log('🪨 No tienes suficiente tierra disponible.');return}soil-=8;rooms++;log('⌁ Las obreras excavaron una nueva cámara.');ui()};
-document.getElementById('hatchBtn').onclick=()=>{if(food<12){log('🍯 Necesitas 12 unidades de alimento.');return}food-=12;eggs++;log('🥚 La reina puso un nuevo huevo.');ui()};
-document.getElementById('soldierBtn').onclick=()=>{if(food<15){log('🍯 Necesitas 15 unidades de alimento.');return}food-=15;soldiers++;ants.push(ant(260,360,'soldier'));log('⚔️ Una obrera se especializó como soldado.');ui()};
-canvas.addEventListener('pointerdown',e=>{if(view!=='surface')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>600&&y>285&&y<405){if(soldiers===0){log('⚠️ Aún no tienes soldados para atacar.');return}food+=Math.max(0,soldiers*2);log('⚔️ ¡Tus soldados defendieron el territorio y encontraron alimento!');ui()}});
-ui();musicStart();document.addEventListener('pointerdown',()=>{if(musicEnabled&&!paused)musicStart()},{once:true});draw();
+function renderSurface(){
+ ctx.fillStyle='#8fc4d0';ctx.fillRect(0,0,W,H);ctx.fillStyle='#9ac56d';ctx.fillRect(0,120,W,H-120);
+ for(let y=120;y<H;y+=40)for(let x=0;x<W;x+=40){ctx.fillStyle=((x+y)/40)%2?'#91b75d':'#85ad55';ctx.fillRect(x,y,40,40);ctx.fillStyle='#a5c66b';ctx.fillRect(x+6,y+8,11,3)}
+ for(let i=0;i<12;i++){const x=(i*83+31)%W,y=160+(i*67)%350;ctx.fillStyle='#517b3c';ctx.fillRect(x,y,5,15);ctx.fillRect(x-4,y+5,13,4)}
+ // A shared entrance and the same ant coordinates keep surface/underground transitions spatially consistent.
+ ctx.fillStyle='#765037';ctx.fillRect(175,380,170,25);ctx.fillStyle='#b88a55';ctx.fillRect(190,370,140,18);ctx.fillStyle='#39271d';ctx.fillRect(235,369,50,23);
+ ctx.fillStyle='#294d28';ctx.font='bold 15px monospace';ctx.fillText('ENTRADA DEL HORMIGUERO',145,438);
+ drawAnts(true);
+ const enemy=enemies[enemyIndex%enemies.length];ctx.fillStyle='#755038';ctx.fillRect(680,320,150,75);ctx.fillStyle='#e1b87a';ctx.fillRect(695,300,120,24);ctx.fillStyle='#38251b';ctx.fillRect(740,310,28,22);ctx.fillStyle='#fff2cb';ctx.font='bold 13px monospace';ctx.fillText(enemy.name.toUpperCase(),660,285);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!fog[y][x]){ctx.fillStyle='#0a120dcc';ctx.fillRect(x*C,y*C,C,C)}
+ if(selected){ctx.strokeStyle='#ffe18a';ctx.lineWidth=3;ctx.strokeRect(selected.x*C+2,selected.y*C+2,C-4,C-4)}
+}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);if(view==='nest')renderNest();else renderSurface();requestAnimationFrame(draw)}
+function reveal(){for(let i=0;i<3;i++){const a=ants.filter(a=>a.type==='scout')[i];if(!a)continue;const cx=Math.floor(a.x/C),cy=Math.floor(a.y/C);for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++)if(fog[y]&&fog[y][x]!==undefined)fog[y][x]=true}}
+function randomMove(a){const targets=rooms.filter(r=>r.complete||r.type==='queen');const r=targets[Math.floor(Math.random()*targets.length)]||rooms[0];a.tx=clamp((r.x+r.w/2)*C+rng(-30,30),40,W-40);a.ty=clamp((r.y+r.h/2)*C+rng(-25,25),40,H-40);a.state='moving'}
+function update(dt){
+ if(paused)return;frame+=dt;
+ for(const a of ants){if(!a.alive)continue;const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);if(d>.8){const step=Math.min(d,a.speed*dt*34);a.x+=dx/d*step;a.y+=dy/d*step;a.phase+=dt*10}else if(Math.random()<dt*.22)randomMove(a);if(a.attackCooldown>0)a.attackCooldown-=dt}
+ // eggs hatch exactly after two seconds of simulation time
+ for(let i=eggs.length-1;i>=0;i--){eggs[i].remaining-=dt;if(eggs[i].remaining<=0){eggs.splice(i,1);addAnt('worker');log('🥚 ¡Un huevo eclosionó! Nació una obrera.');updateUI()}}
+ // construction advances in three food-funded stages, each costing two mushrooms
+ for(const r of rooms)if(r.type!=='queen'&&!r.complete&&Math.random()<dt*.12){if(r.stage<3)finishBuild(r)}
+ // Workers collect mushrooms; each mushroom represents five food pieces. Honey is earned from defeated bees.
+ if(Math.random()<dt*.12&&count('worker')>0){const gain=count('worker');food+=gain*5;log('🍄 Las obreras recolectaron '+gain+' hongos.');updateUI()}
+ if(Math.random()<dt*.018&&count('worker')>0){const gain=count('worker');honey+=gain;updateUI()}
+ // Builders care for the queen first whenever eggs are being laid; other duties wait.
+ if(eggs.length>0&&count('builder')>0&&Math.random()<dt*.25){food=Math.max(0,food-0.2)}
+ if(count('scout')>0&&Math.random()<dt*.4)reveal();
+ if(frame>75){frame=0;day++;save();updateUI()}
+}
+function selectCell(x,y){
+ const t=tileAt(x,y);if(!t)return;selected={x,y};const r=zoneAt(x,y);
+ if(r&&r.type==='queen'){openCards();$('selectionInfo').textContent='Reina: toca una carta para sumar hormigas.'}
+ else if(r){$('selectionInfo').textContent=roomName(r.type)+(r.priority?' · PRIORIDAD':'');}
+ else $('selectionInfo').textContent='Bloque: '+(t.kind==='soil'?'tierra':t.kind==='stone'?'piedra':t.kind==='tunnel'?'túnel':t.kind);
+ renderActionPanel();
+}
+function attackEnemy(){
+ const e=enemies[enemyIndex%enemies.length],n=count('warrior');if(n<e.need){toast('Necesitas '+e.need+' guerreros para derrotar '+e.name+'.');return}
+ showModal('<h2>⚔ '+e.name+'</h2><p>'+e.desc+'</p><p>Guerreros disponibles: '+n+' · Requisito: '+e.need+'</p><button class="action-btn" id="launchAttack">⚔ ENVIAR GUERREROS</button>');$('launchAttack').onclick=()=>{closeModal();let hits=0;const damage=n*2;e.health-=damage;log('⚔️ Los guerreros atacaron '+e.name+' y causaron '+damage+' de daño.');if(e.health<=0){honey+=e.reward;log('🏆 ¡Colonia derrotada! Obtienes '+e.reward+' de miel.');if(e.kind==='bee')honey+=10;enemyIndex++;if(mode!=='free'&&zone<3)zone++;if(zone>=2)log('🔓 ¡Has desbloqueado la carta de guerrero!')}else{log('🛡️ La colonia resistió. Los guerreros regresaron al hormiguero.')}updateUI();save();};
+}
+function openSettings(){showModal('<h2>⚙ Ajustes</h2><p>Configuración de la partida y del juego.</p><button class="action-btn" id="soundToggle">♫ Música: '+(music?'ON':'OFF')+'</button><button class="action-btn" id="saveNow">💾 Guardar partida ahora</button><button class="action-btn" id="patchCheck">☁ Buscar parches por Internet</button><p id="patchResult" class="muted">Los parches se comprueban al abrir el juego cuando hay conexión.</p>');$('soundToggle').onclick=()=>{music=!music;syncMusic();$('soundToggle').textContent='♫ Música: '+(music?'ON':'OFF')};$('saveNow').onclick=()=>{save();toast('Partida guardada.');};$('patchCheck').onclick=checkPatches}
+async function checkPatches(){const out=$('patchResult');out.textContent='Comprobando versión...';try{const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const v=await r.json();out.textContent='Versión disponible: '+v.version+'. Tu partida se conserva. Si hay una actualización, instala el APK nuevo desde la página de versiones.'}catch(e){out.textContent='Sin conexión o servidor no disponible. Puedes seguir jugando sin conexión.'}}
+function startGame(nextMode){mode=nextMode;paused=false;view='nest';$('menu').classList.add('hidden');$('game').classList.remove('hidden');if(!load()){fresh()}$('worldTitle').textContent='Tu colonia';$('worldSub').textContent='HORMIGUERO';document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view==='nest'));updateUI();renderActionPanel();checkPatches();save();syncMusic()}
+function home(){save();paused=true;syncMusic();$('game').classList.add('hidden');$('menu').classList.remove('hidden');}
+$('startCampaign').onclick=()=>startGame('campaign');$('startStory').onclick=()=>startGame('story');$('startFree').onclick=()=>startGame('free');$('settingsOpen').onclick=openSettings;$('tutorialOpen').onclick=tutorial;$('creditsToggle').onclick=()=>$('creditsPanel').classList.toggle('hidden');$('creditsClose').onclick=()=>$('creditsPanel').classList.add('hidden');$('homeBtn').onclick=home;
+$('modalClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+$('musicBtn').onclick=()=>{music=!music;syncMusic()};$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';syncMusic();toast(paused?'Partida pausada':'Partida reanudada')};
+$('queenCards').onclick=openCards;$('priorityBtn').onclick=()=>{priority=!priority;priorityType=priority?'all':null;updateUI();toast(priority?'Prioridad activada':'Prioridad desactivada')};$('shovelBtn').onclick=()=>{tool=tool==='shovel'?null:'shovel';updateUI();$('toolHint').textContent=tool?'Pala activa: toca bloques de tierra para excavar.':'Selecciona una zona o toca la reina.'};$('attackBtn').onclick=attackEnemy;$('cancelTool').onclick=()=>{tool=null;updateUI()};
+document.querySelectorAll('.view-btn').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.view-btn').forEach(x=>x.classList.toggle('active',x===b));$('worldTitle').textContent=view==='nest'?'Tu colonia':'Territorio exterior';$('worldSub').textContent=view==='nest'?'HORMIGUERO':'EXPLORACIÓN';$('mapLegend').textContent=view==='nest'?'Toca la reina para administrar las cartas.':'Explora para descubrir colonias rivales.'});
+canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),x=clamp(Math.floor((e.clientX-r.left)/r.width*W/C),0,COLS-1),y=clamp(Math.floor((e.clientY-r.top)/r.height*H/C),0,ROWS-1);if(view==='surface'){if(!fog[y][x])return;const enemy=enemies[enemyIndex%enemies.length];showModal('<h2>🛡 '+enemy.name+'</h2><p>'+enemy.desc+'</p><p>Guerreros necesarios: '+enemy.need+'</p><button class="action-btn" id="surfaceAttack">VER OPCIONES DE ATAQUE</button>');$('surfaceAttack').onclick=attackEnemy;return}if(tool==='shovel'){dig(x,y);return}if(tool==='queen'){buildRoom('queen',x,y);tool=null;updateUI();return}selectCell(x,y)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();musicStop()}else syncMusic()});window.addEventListener('pagehide',()=>{save();musicStop()});document.addEventListener('antapphide',musicStop);document.addEventListener('antappshow',syncMusic);
+fresh();load();updateUI();renderActionPanel();let prev=performance.now();function loop(now){const dt=Math.min(.08,(now-prev)/1000);prev=now;update(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);draw();checkPatches();
 })();
