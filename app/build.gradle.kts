@@ -35,6 +35,9 @@ val downloadPixelArtTextures by tasks.registering {
             connection.setRequestProperty("User-Agent", "Ant-Empire-Android-Builder/1.0")
             connection.getInputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
             require(target.length() > 500L) { "La textura CC0 $name no se descargó correctamente." }
+            val signature = target.inputStream().use { input -> ByteArray(8).also { input.read(it) } }
+            val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+            require(signature.contentEquals(pngSignature)) { "El archivo $name no es un PNG válido." }
         }
     }
 }
