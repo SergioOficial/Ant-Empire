@@ -1,7 +1,8 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
 const W=960,H=560,C=40,COLS=20,ROWS=12;
-const SAVE='ant-empire-colony-v3',VERSION_URL='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/version.json';
+const GAME_VERSION=(window.ANT_EMPIRE_VERSION&&window.ANT_EMPIRE_VERSION.version)||'0.4.0';
+const SAVE='ant-empire-colony-v4',VERSION_URL='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/version.json';
 let mode='campaign',view='nest',paused=false,music=false,audio=null,musicTimer=null,musicStep=0,frame=0,selected=null,tool=null,priority=false,priorityType=null,day=1,zone=1,level=1,food=20,honey=0,stone=12,eggs=[],ants=[],rooms=[],tiles=[],fog=Array.from({length:ROWS},()=>Array(COLS).fill(false)),enemyIndex=0,toastTimer=0,lastTime=0,tutorialStep=0;
 const rng=(a,b)=>a+Math.random()*(b-a),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const antTypes={
@@ -18,6 +19,7 @@ const enemies=[
  {name:'Colonia de hormigas rojas',kind:'ants',need:8,health:180,reward:32,desc:'Una colonia rival organizada. Necesitarás un grupo numeroso de guerreros. Cada defensor enemigo causa 2 puntos de daño.'}
 ];
 function fresh(){
+ fog=Array.from({length:ROWS},()=>Array(COLS).fill(false));
  tiles=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>({kind:(x===0||y===0||x===COLS-1||y===ROWS-1)?'stone':(Math.random()<.11?'stone':'soil'),x,y})));
  rooms=[];ants=[];eggs=[];food=20;honey=0;stone=12;day=1;zone=1;enemyIndex=0;selected=null;tool=null;priority=false;priorityType=null;
  // A six-by-seven queen chamber is the only pre-built zone.
@@ -31,10 +33,13 @@ function addAnt(type,count=1){for(let i=0;i<count;i++){const p=spawnPoint(type);
 function spawnPoint(type){const r=rooms.find(r=>r.type==='queen');return{x:(r.x+r.w/2)*C,y:(r.y+r.h/2)*C}}
 function count(type){return ants.filter(a=>a.type===type&&a.alive).length}
 function population(){return 1+ants.filter(a=>a.alive).length+eggs.length}
+function roomCapacity(type){return rooms.filter(r=>r.type===type&&r.complete).reduce((n,r)=>n+r.w*r.h,0)}
+function preferredRoom(type){const list=rooms.filter(r=>r.type===type&&r.complete);return list.find(r=>r.priority)||list[0]||null}
+function canStore(type){const capacity=roomCapacity('warehouse')*3;return capacity===0?type==='food'?food<60:honey<30:(type==='food'?food<capacity*5:honey<capacity*5)}
 function log(msg){const p=document.createElement('p');p.textContent=msg;$('log').prepend(p);while($('log').children.length>9)$('log').lastChild.remove()}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
-function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:3,mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}))}catch(e){console.warn('Save error',e)}}
-function load(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||s.v!==3)return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);level=Number(s.level)||1;return true}catch(e){return false}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:4,mode,day,zone,level,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}))}catch(e){console.warn('Save error',e)}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||(s.v!==3&&s.v!==4))return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);level=Number(s.level)||1;return true}catch(e){return false}}
 function updateUI(){
  $('mushrooms').textContent=Math.floor(food);$('honey').textContent=Math.floor(honey);$('stone').textContent=Math.floor(stone);$('population').textContent=population();
  $('eggCount').textContent=eggs.length;$('builderCount').textContent=count('builder');$('workerCount').textContent=count('worker');$('scoutCount').textContent=count('scout');$('warriorCount').textContent=count('warrior')+count('defender');
@@ -54,7 +59,7 @@ function openCards(){
  showModal(html);$('modalContent').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const t=b.dataset.card;recruit(t);closeModal()});
 }
 function recruit(type){
- if(!cards.includes(type))return;if(type==='warrior'&&mode!=='free'&&zone<2){toast('Desbloquea guerreros en la zona 2.');return}if(type==='warrior'){const capacity=rooms.filter(r=>r.type==='barracks'&&r.complete).reduce((n,r)=>n+r.w*r.h,0);if(count('warrior')>=capacity){toast('Necesitas un bloque de cuartel vacío por guerrero.');return}}
+ if(!cards.includes(type))return;if(type==='warrior'&&mode!=='free'&&zone<2){toast('Desbloquea guerreros en la zona 2.');return}if(type==='warrior'){const capacity=roomCapacity('barracks');if(count('warrior')>=capacity){toast('Necesitas un bloque de cuartel vacío por guerrero.');return}}
  const cost=type==='worker'?3+count('worker')*2:antTypes[type].cost;
  if(food<cost){toast('Necesitas '+cost+' hongos.');return}
  food-=cost;addAnt(type);log('🐜 Se unió una nueva '+antTypes[type].name.toLowerCase()+'.');updateUI();save();renderActionPanel();
@@ -65,7 +70,7 @@ function tutorial(){
  ['Las cartas de hormigas','Puedes utilizar hasta cinco tipos de cartas por partida. Las obreras recolectan, las constructoras excavan y construyen, y las exploradoras revelan el mapa.'],
  ['Construye con cabeza','Toca una casilla vacía para seleccionarla. Usa el panel de construcción para crear almacenes, cuarteles o ampliar la zona de la reina. Deja al menos un bloque libre entre zonas.'],
  ['Excava túneles','Activa la pala en el lado izquierdo y toca bloques de tierra para que las constructoras abran túneles. La piedra no se puede romper.'],
- ['Explora y ataca','Las exploradoras revelan el territorio. Solo los guerreros atacan colonias enemigas; tras el ataque regresan al hormiguero. ¡Buena suerte!']
+ ['Explora y ataca','Las exploradoras revelan el territorio. Los guerreros enviados a una colonia enemiga se pierden en la expedición; prepara reemplazos para el siguiente combate. ¡Buena suerte!']
  ];
  tutorialStep=0;const draw=()=>{const s=steps[tutorialStep];showModal('<div class="tutorial-ant">🐜</div><h2>PROFESOR HORMIGA · '+(tutorialStep+1)+'/5</h2><h3>'+s[0]+'</h3><p>'+s[1]+'</p><div class="tutorial-next"><button id="tutExit">VOLVER AL MENÚ</button><button id="tutNext">'+(tutorialStep===4?'¡A JUGAR!':'SIGUIENTE →')+'</button></div>');$('tutNext').onclick=()=>{if(tutorialStep===4){closeModal();return}tutorialStep++;draw()};$('tutExit').onclick=closeModal};draw();
 }
@@ -135,12 +140,13 @@ function update(dt){
  // eggs hatch exactly after two seconds of simulation time
  for(let i=eggs.length-1;i>=0;i--){eggs[i].remaining-=dt;if(eggs[i].remaining<=0){eggs.splice(i,1);addAnt('worker');log('🥚 ¡Un huevo eclosionó! Nació una obrera.');updateUI()}}
  // construction advances in three food-funded stages, each costing two mushrooms
- for(const r of rooms)if(r.type!=='queen'&&!r.complete&&Math.random()<dt*.12){if(r.stage<3)finishBuild(r)}
- // Workers collect mushrooms; each mushroom represents five food pieces. Honey is earned from defeated bees.
- if(Math.random()<dt*.12&&count('worker')>0){const gain=count('worker');food+=gain*5;log('🍄 Las obreras recolectaron '+gain+' hongos.');updateUI()}
+ const buildQueue=rooms.filter(r=>r.type!=='queen'&&!r.complete).sort((a,b)=>(b.priority?1:0)-(a.priority?1:0));
+ if(buildQueue.length&&count('builder')>0&&Math.random()<dt*.18){const target=buildQueue[0];if(target.stage<3)finishBuild(target)}
+ // Obreras priorizan el almacén marcado; cada hongo equivale a cinco unidades.
+ if(Math.random()<dt*.12&&count('worker')>0&&canStore('food')){const gain=count('worker');food+=gain*5;log('🍄 Las obreras recolectaron '+gain+' hongos y los llevaron al '+(preferredRoom('warehouse')?'almacén':'depósito provisional')+'.');updateUI()}
  
  // Builders care for the queen first whenever eggs are being laid; other duties wait.
- if(eggs.length>0&&count('builder')>0&&Math.random()<dt*.25){food=Math.max(0,food-0.2)}
+ if(eggs.length>0&&count('builder')>0&&Math.random()<dt*.25){const queenRoom=rooms.find(r=>r.type==='queen');if(queenRoom)queenRoom.priority=true;food=Math.max(0,food-0.2)}
  if(count('scout')>0&&Math.random()<dt*.4)reveal();
  if(frame>75){frame=0;day++;save();updateUI()}
 }
@@ -153,11 +159,11 @@ function selectCell(x,y){
 }
 function attackEnemy(){
  const e=enemies[enemyIndex%enemies.length],n=count('warrior');if(n<e.need){toast('Necesitas '+e.need+' guerreros para derrotar '+e.name+'.');return}
- showModal('<h2>⚔ '+e.name+'</h2><p>'+e.desc+'</p><p>Guerreros disponibles: '+n+' · Requisito: '+e.need+'</p><button class="action-btn" id="launchAttack">⚔ ENVIAR GUERREROS</button>');$('launchAttack').onclick=()=>{closeModal();let hits=0;const damage=n*2;e.health-=damage;log('⚔️ Los guerreros atacaron '+e.name+' y causaron '+damage+' de daño.');if(e.health<=0){if(e.kind==='bee'){honey+=e.reward;log('🏆 ¡Panal derrotado! Obtienes '+e.reward+' de miel.')}else if(e.kind==='termite'){stone+=e.reward;log('🏆 ¡Nido de termitas derrotado! Obtienes '+e.reward+' de piedra.')}else{food+=e.reward;log('🏆 ¡Colonia rival derrotada! Obtienes '+e.reward+' hongos.')}enemyIndex++;if(mode!=='free'&&zone<3)zone++;if(zone>=2)log('🔓 ¡Has desbloqueado la carta de guerrero!')}else{log('🛡️ La colonia resistió. Los guerreros regresaron al hormiguero.')}updateUI();save();};
+ showModal('<h2>⚔ '+e.name+'</h2><p>'+e.desc+'</p><p>Guerreros disponibles: '+n+' · Requisito: '+e.need+'</p><button class="action-btn" id="launchAttack">⚔ ENVIAR GUERREROS</button>');$('launchAttack').onclick=()=>{closeModal();let hits=0;const damage=n*2;e.health-=damage;ants=ants.filter(a=>a.type!=='warrior');log('⚔️ '+n+' guerreros atacaron '+e.name+' y causaron '+damage+' de daño. Los guerreros enviados no regresan.');if(e.health<=0){if(e.kind==='bee'){honey+=e.reward;log('🏆 ¡Panal derrotado! Obtienes '+e.reward+' de miel.')}else if(e.kind==='termite'){stone+=e.reward;log('🏆 ¡Nido de termitas derrotado! Obtienes '+e.reward+' de piedra.')}else{food+=e.reward;log('🏆 ¡Colonia rival derrotada! Obtienes '+e.reward+' hongos.')}enemyIndex++;if(mode!=='free'&&zone<3)zone++;if(zone>=2)log('🔓 ¡Has desbloqueado la carta de guerrero!')}else{log('🛡️ La colonia resistió. Los guerreros regresaron al hormiguero.')}updateUI();save();};
 }
 function openSettings(){showModal('<h2>⚙ Ajustes</h2><p>Configuración de la partida y del juego.</p><button class="action-btn" id="soundToggle">♫ Música: '+(music?'ON':'OFF')+'</button><button class="action-btn" id="saveNow">💾 Guardar partida ahora</button><button class="action-btn" id="patchCheck">☁ Buscar parches por Internet</button><p id="patchResult" class="muted">Los parches se comprueban al abrir el juego cuando hay conexión.</p>');$('soundToggle').onclick=()=>{music=!music;syncMusic();$('soundToggle').textContent='♫ Música: '+(music?'ON':'OFF')};$('saveNow').onclick=()=>{save();toast('Partida guardada.');};$('patchCheck').onclick=checkPatches}
-async function checkPatches(){const out=$('patchResult');if(out)out.textContent='Comprobando versión...';try{const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const v=await r.json();const msg='Versión disponible: '+v.version+'. Tu partida se conserva. Si hay una actualización, instala el APK nuevo desde la página de versiones.';if(out)out.textContent=msg;else if(v.version&&v.version!=='0.3.0')toast('Hay una actualización disponible: '+v.version)}catch(e){if(out)out.textContent='Sin conexión o servidor no disponible. Puedes seguir jugando sin conexión.'}}
-function startGame(nextMode){if(nextMode==='story'){showModal('<h2>📖 MODO HISTORIA</h2><p>Elige una zona y un nivel. Cada zona presenta nuevas colonias, enemigos y recursos.</p><div class="card-grid"><button class="ant-card" data-level="1"><b>Zona 1 · El despertar</b><span>Niveles 1–3 · Aprende a construir y explorar.</span><small>Disponible</small></button><button class="ant-card" data-level="2"><b>Zona 2 · La frontera</b><span>Niveles 4–6 · Se desbloquean los guerreros.</span><small>Próximamente</small></button></div>');$('modalContent').querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);closeModal();launchGame('story')});return}launchGame(nextMode)}
+async function checkPatches(){const out=$('patchResult');if(out)out.textContent='Comprobando versión...';try{const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const v=await r.json();const msg='Versión instalada: '+GAME_VERSION+' · Versión publicada: '+v.version+'. Tu partida se conserva. Si hay una actualización, instala el APK nuevo desde la página de versiones.';if(out)out.textContent=msg;else if(v.version&&v.version!=='0.3.0')toast('Hay una actualización disponible: '+v.version)}catch(e){if(out)out.textContent='Sin conexión o servidor no disponible. Puedes seguir jugando sin conexión.'}}
+function startGame(nextMode){if(nextMode==='story'){showModal('<h2>📖 MODO HISTORIA</h2><p>Avanza por zonas y niveles. Cada victoria abre el siguiente desafío.</p><div class="card-grid"><button class="ant-card" data-level="1"><b>Zona 1 · El despertar</b><span>Niveles 1–3 · Panal, túneles y primeras expediciones.</span><small>Disponible</small></button><button class="ant-card" data-level="2"><b>Zona 2 · La frontera</b><span>Niveles 4–6 · Termitas y guerreros.</span><small>Desbloqueada al vencer el panal</small></button><button class="ant-card" data-level="3"><b>Zona 3 · La gran colonia</b><span>Niveles 7–9 · Colonia roja y expansión.</span><small>Desbloqueada al vencer las termitas</small></button></div>');$('modalContent').querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{const chosen=Number(b.dataset.level);if(chosen>zone){toast('Primero completa la zona anterior.');return}level=chosen;closeModal();launchGame('story')});return}launchGame(nextMode)}
 function launchGame(nextMode){const savedMode=mode;paused=false;view='nest';$('menu').classList.add('hidden');$('game').classList.remove('hidden');if(!load()||savedMode!==nextMode){mode=nextMode;fresh()}else{mode=nextMode}if(nextMode==='story'&&level===2)zone=2;$('worldTitle').textContent='Tu colonia';$('worldSub').textContent='HORMIGUERO';document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view==='nest'));updateUI();renderActionPanel();checkPatches();save();syncMusic()}
 function home(){save();paused=true;syncMusic();$('game').classList.add('hidden');$('menu').classList.remove('hidden');}
 $('startCampaign').onclick=()=>startGame('campaign');$('startStory').onclick=()=>startGame('story');$('startFree').onclick=()=>startGame('free');$('settingsOpen').onclick=openSettings;$('tutorialOpen').onclick=tutorial;$('creditsToggle').onclick=()=>$('creditsPanel').classList.toggle('hidden');$('creditsClose').onclick=()=>$('creditsPanel').classList.add('hidden');$('homeBtn').onclick=home;
