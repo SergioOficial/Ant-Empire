@@ -1,25 +1,105 @@
 (()=>{'use strict';
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');let view='surface',paused=false,tick=0,food=35,soil=20,workers=4,soldiers=0,eggs=2,rooms=1,day=1,ants=[],particles=[],enemy={x:820,y:340,hp:100},musicEnabled=false,audioCtx=null,musicTimer=null,noteIndex=0;const rand=(a,b)=>a+Math.random()*(b-a);
-function ant(x,y,type='worker'){return{x,y,type,phase:rand(0,6),targetX:x+rand(-80,80),targetY:y+rand(-40,40),speed:rand(.25,.65)}}
-for(let i=0;i<workers;i++)ants.push(ant(280,330));
-function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});const b=document.getElementById('musicBtn');if(b)b.textContent='♫ Música: '+(musicEnabled?'ON':'OFF')}
-function playNote(freq,delay=0){if(!audioCtx)return;const now=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(freq,now);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.06);gain.gain.exponentialRampToValueAtTime(.0001,now+.48);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.5)}
-function startMusic(){if(!musicEnabled||paused||document.hidden)return;if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC()}audioCtx.resume().catch(()=>{});const melody=[392,440,523.25,440,349.23,392,493.88,392];const play=()=>{if(!musicEnabled||paused||document.hidden)return;playNote(melody[noteIndex%melody.length]);if(noteIndex%4===0)playNote(melody[(noteIndex+2)%melody.length]/2,.03);noteIndex++};play();if(!musicTimer)musicTimer=setInterval(play,520);const b=document.getElementById('musicBtn');if(b)b.textContent='♫ Música: ON'}
-function syncMusic(){if(musicEnabled&&!paused&&!document.hidden)startMusic();else stopMusic()}
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const W=960,H=500;
+let view='surface',paused=false,tick=0,food=35,soil=20,workers=4,soldiers=0,eggs=2,rooms=1,day=1;
+let ants=[],particles=[],musicEnabled=true,audioCtx=null,musicTimer=null,noteIndex=0,ambientStarted=false;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const melody=[392,440,523.25,440,349.23,392,493.88,392,329.63,392,440,523.25,493.88,440,392,349.23];
+const ant=(x,y,type='worker')=>({x,y,type,phase:rand(0,Math.PI*2),speed:rand(.45,1),dir:Math.random()<.5?-1:1,task:Math.random()<.6?'food':'wander',carry:Math.random()<.22,targetX:x+rand(-90,90),targetY:y+rand(-45,45),pause:rand(0,100)});
+for(let i=0;i<workers;i++)ants.push(ant(250+rand(-30,30),350+rand(-20,20)));
+for(let i=0;i<soldiers;i++)ants.push(ant(270,350,'soldier'));
+const queen={x:226,y:247,phase:0};
+function note(freq,delay=0){if(!audioCtx||audioCtx.state!=='running')return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.018,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+.8);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.82)}
+function musicStart(){if(!musicEnabled||paused||document.hidden)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx)audioCtx=new AC();audioCtx.resume().then(()=>{if(!musicTimer){const play=()=>{if(!musicEnabled||paused||document.hidden)return;note(melody[noteIndex%melody.length]);if(noteIndex%4===0)note(melody[(noteIndex+4)%melody.length]/2,.08);noteIndex++};play();musicTimer=setInterval(play,720)};document.getElementById('musicBtn').textContent='♫ Música: ON'}).catch(()=>{})}catch(e){}}
+function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});const b=document.getElementById('musicBtn');if(b)b.textContent='♫ Música: '+(musicEnabled?'ON':'OFF')}
+function syncMusic(){if(musicEnabled&&!paused&&!document.hidden)musicStart();else musicStop()}
 function log(s){const el=document.getElementById('log'),p=document.createElement('p');p.textContent=s;el.prepend(p);while(el.children.length>5)el.lastChild.remove()}
-function ui(){document.getElementById('food').textContent=Math.floor(food);document.getElementById('soil').textContent=soil;document.getElementById('population').textContent=workers+soldiers+1;document.getElementById('workers').textContent=workers;document.getElementById('soldiers').textContent=soldiers;document.getElementById('eggs').textContent=eggs;document.getElementById('rooms').textContent=rooms;document.getElementById('day').textContent=day;let p=Math.min(100,Math.floor((workers+soldiers+rooms+eggs)/50*100));document.getElementById('progressText').textContent=p+'%';document.getElementById('progressBar').style.width=p+'%';document.getElementById('status').textContent=paused?'Pausada':'En desarrollo'}
-function pixelAnt(x,y,color='#29231d',scale=1){ctx.fillStyle=color;ctx.fillRect(x-5*scale,y-2*scale,5*scale,4*scale);ctx.fillRect(x,y-3*scale,5*scale,6*scale);ctx.fillRect(x+5*scale,y-2*scale,4*scale,4*scale);ctx.fillRect(x+8*scale,y-3*scale,2*scale,2*scale);ctx.fillRect(x+8*scale,y+2*scale,2*scale,2*scale);ctx.fillRect(x-2*scale,y+2*scale,1*scale,4*scale);ctx.fillRect(x+2*scale,y+2*scale,1*scale,4*scale);ctx.fillRect(x+5*scale,y+2*scale,1*scale,4*scale)}
-function surface(){ctx.fillStyle='#78934d';ctx.fillRect(0,0,960,500);for(let y=0;y<500;y+=32)for(let x=0;x<960;x+=32){ctx.fillStyle=((x+y)/32%2)?'#819d53':'#78934d';ctx.fillRect(x,y,32,32)}for(let i=0;i<95;i++){let x=(i*137)%960,y=(i*83)%500;ctx.fillStyle=i%3?'#526e3d':'#a0ad5d';ctx.fillRect(x,y,3,3)}ctx.fillStyle='#5b432b';ctx.fillRect(170,285,220,145);ctx.fillStyle='#745332';ctx.fillRect(180,295,200,125);ctx.fillStyle='#473322';ctx.fillRect(245,300,72,110);ctx.fillStyle='#d5b36b';ctx.fillRect(252,307,58,96);ctx.fillStyle='#334a2c';ctx.fillRect(0,430,960,70);ctx.fillStyle='#b7a06b';ctx.fillRect(620,330,150,8);ctx.fillStyle='#e6cf8e';ctx.fillRect(660,318,20,12);ctx.fillStyle='#344b29';ctx.fillRect(80,245,24,52);ctx.fillRect(72,233,40,16);ctx.fillRect(820,260,22,70);ctx.fillRect(806,248,48,18);ants.forEach(a=>{a.phase+=.08;if(!paused){a.x+=(a.targetX-a.x)*.009*a.speed;a.y+=(a.targetY-a.y)*.009*a.speed;if(Math.abs(a.x-a.targetX)<4){a.targetX=rand(200,760);a.targetY=rand(280,420)}}pixelAnt(a.x,a.y,a.type==='soldier'?'#4c1712':'#30251c',1.4)});ctx.fillStyle='#35231b';ctx.fillRect(enemy.x-16,enemy.y-7,32,14);pixelAnt(enemy.x,enemy.y,'#63231e',2);ctx.fillStyle='#fff';ctx.font='13px monospace';ctx.fillText('COLONIA RIVAL',enemy.x-58,enemy.y-22)}
-function nest(){ctx.fillStyle='#273d25';ctx.fillRect(0,0,960,500);ctx.fillStyle='#9b7048';ctx.fillRect(0,40,960,460);ctx.fillStyle='#bd9160';ctx.fillRect(0,40,960,12);ctx.fillStyle='#6b472d';ctx.fillRect(0,52,960,448);ctx.fillStyle='#4a2e20';ctx.fillRect(80,95,800,340);ctx.fillStyle='#785033';ctx.fillRect(95,110,770,310);ctx.fillStyle='#4b2f20';ctx.fillRect(135,170,155,130);ctx.fillRect(350,170,155,130);ctx.fillRect(565,170,155,130);ctx.fillRect(350,330,155,80);ctx.fillStyle='#c99b65';ctx.fillRect(145,180,135,110);ctx.fillRect(360,180,135,110);ctx.fillRect(575,180,135,110);ctx.fillRect(360,340,135,60);ctx.fillStyle='#e4c18b';ctx.font='bold 16px monospace';ctx.fillText('REINA',184,202);ctx.fillText('CRIADERO',382,202);ctx.fillText('ALMACÉN',602,202);ctx.fillText('TÚNEL',402,363);ctx.fillStyle='#33231b';ctx.fillRect(215,230,30,20);pixelAnt(230,241,'#2b2119',2);for(let i=0;i<Math.min(eggs,15);i++){ctx.fillStyle='#f1e5bd';ctx.fillRect(375+(i%5)*19,230+Math.floor(i/5)*15,9,7)}for(let i=0;i<Math.min(Math.floor(food/4),12);i++){ctx.fillStyle='#d6b35c';ctx.fillRect(590+(i%4)*20,230+Math.floor(i/4)*18,12,9)}for(let i=0;i<workers+soldiers;i++)pixelAnt(380+(i%7)*23,370+Math.floor(i/7)*17,i<soldiers?'#511b17':'#30251c',1.2)}
-function draw(){ctx.clearRect(0,0,960,500);if(view==='surface')surface();else nest();if(!paused){tick++;if(tick%900===0){day++;food=Math.max(0,food-2);if(eggs>0&&food>=3){eggs--;workers++;ants.push(ant(250,350));food-=3;log('🥚 Una larva ha crecido y se convirtió en obrera.')}ui()}if(tick%110===0&&view==='surface'){food+=1;soil+=1}if(tick%240===0&&soldiers>0&&enemy.hp>0){enemy.hp-=soldiers*2;if(enemy.hp<=0){food+=18;log('⚔️ ¡La colonia rival ha sido derrotada! Encontraste reservas de alimento.')}else log('⚔️ Tus soldados atacan el territorio rival.')}}requestAnimationFrame(draw)}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('viewTitle').textContent=view==='surface'?'Superficie':'Hormiguero';document.getElementById('legend').textContent=view==='surface'?'🌿 Explora y recoge alimento':'🕳️ Gestiona las cámaras de tu colonia'}));
+function ui(){for(const [id,v] of Object.entries({food:Math.floor(food),soil,population:workers+soldiers+1,workers,soldiers,eggs,rooms,day}))document.getElementById(id).textContent=v;const p=Math.min(100,Math.floor((workers+soldiers+rooms+eggs)/50*100));document.getElementById('progressText').textContent=p+'%';document.getElementById('progressBar').style.width=p+'%';document.getElementById('status').textContent=paused?'Pausada':'En desarrollo'}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function line(x,y,x2,y2,c,w=2){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
+function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function texture(seed,amount,colors,minY,maxY,size=3){for(let i=0;i<amount;i++){const x=(i*seed*17+Math.sin(i*91.7)*10000)%W,y=minY+((i*seed*31+Math.cos(i*23.2)*10000)%(maxY-minY));rect(x,y,size+(i%4),size,colors[i%colors.length])}}
+function drawGrassTuft(x,y,s=1){line(x,y,x-5*s,y-10*s,'#3c6534',2*s);line(x,y,x+1*s,y-14*s,'#4b783a',2*s);line(x,y,x+7*s,y-8*s,'#638b42',2*s);rect(x-2*s,y,5*s,2*s,'#705438')}
+function drawFlower(x,y){rect(x-1,y,2,6,'#3d6a34');rect(x-4,y-4,3,3,'#e6d58a');rect(x+1,y-5,3,3,'#f1e4b4');rect(x+2,y,3,3,'#e6d58a');rect(x-3,y+1,3,3,'#f1e4b4')}
+function drawAnt(a,scale=1){const x=a.x,y=a.y+Math.sin(a.phase)*1.3,walk=Math.sin(a.phase*2.8),s=scale*(a.type==='soldier'?1.28:1);
+ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(a.dir,1);
+const shell=a.type==='soldier'?'#7d2920':'#493027',shade=a.type==='soldier'?'#431a16':'#251b18',light=a.type==='soldier'?'#b54a32':'#80513a';
+/* animated six legs */
+for(let i=0;i<3;i++){const yy=(i-1)*2.5*s,step=walk*(i%2?1:-1)*2.3*s;line((-2+i*3)*s,yy,( -5+i*3)*s+step,(yy+5*s),'#211a17',1.25*s);line((-5+i*3)*s+step,yy+5*s,(-8+i*3)*s+step,yy+7*s,'#211a17',1.1*s);line((2+i*3)*s,yy,(5+i*3)*s-step,yy+5*s,'#211a17',1.25*s);line((5+i*3)*s-step,yy+5*s,(8+i*3)*s-step,yy+7*s,'#211a17',1.1*s)}
+/* antennae */
+line(5*s,-3*s,8*s,-7*s,shade,1.1*s);line(8*s,-7*s,11*s,-8*s,shade,1*s);
+line(5*s,-2*s,10*s,-3*s,shade,1*s);
+/* three readable body sections */
+ellipse(-5*s,0,5.2*s,4.2*s,shade);ellipse(-5*s,-.8*s,4.2*s,3.3*s,shell);ellipse(-6*s,-2*s,2*s,1*s,light);
+ellipse(1*s,0,3.7*s,3.1*s,shade);ellipse(1*s,-.7*s,3*s,2.5*s,light);
+ellipse(7*s,-.2*s,3.1*s,3.2*s,shade);ellipse(7*s,-.8*s,2.5*s,2.6*s,shell);
+ellipse(8*s,-1.8*s,1.2*s,.7*s,light);
+rect(8.5*s,-2.1*s,.8*s,.8*s,'#f2d69a');
+if(a.carry){rect(-13*s,-7*s,4*s,4*s,'#e4bd59');rect(-12*s,-8*s,2*s,2*s,'#f6df8b')}
+ctx.restore()}
+function surface(){rect(0,0,W,H,'#8fae59');
+/* tiled grass with tonal variation */
+for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){const n=(x*7+y*13)%5;rect(x,y,32,32,['#8ba957','#91b15b','#83a251','#97b660','#87a653'][n]);rect(x+4,y+5,12,3,'#9fbd68');rect(x+19,y+20,8,3,'#739348')}
+texture(71,230,['#6f9146','#729247','#a6bd69','#b2c875'],5,455,2);
+for(let i=0;i<36;i++){const x=(i*137)%950,y=170+(i*61)%290;drawGrassTuft(x,y,.65+(i%3)*.2)}
+for(let i=0;i<10;i++)drawFlower(40+i*91,150+(i*43)%270);
+/* distant shrubs and sky movement */
+rect(0,0,W,78,'#789c55');rect(0,68,W,16,'#71934b');for(let i=0;i<8;i++){const x=i*142-25+Math.sin(tick*.008+i)*4;ellipse(x,73,45,20,'#547c43');ellipse(x+17,66,32,18,'#638b49')}
+const sunX=785+Math.sin(tick*.003)*22;ellipse(sunX,38,19,19,'#e9d78a');ellipse(sunX-6,32,7,6,'#f7e7a8');
+/* soil cross-section, rocks and roots */
+rect(0,408,W,92,'#795333');rect(0,408,W,9,'#b38a56');rect(0,417,W,83,'#68452d');texture(47,115,['#986b43','#573a29','#a77a4d','#4e3829'],420,495,4);
+for(let i=0;i<14;i++){const x=(i*83)%930+10,y=429+(i*37)%62;ellipse(x,y,5+(i%3)*2,3,'#4d392a');ellipse(x-1,y-1,2,1,'#a27a4d')}
+for(let i=0;i<8;i++){const x=80+i*117;line(x,410,x+Math.sin(i)*13,448+(i%3)*9,'#4e6535',3);line(x+1,422,x-8,436,'#59753a',2)}
+/* anthill mound with layered shading */
+ellipse(282,407,145,17,'#61432c');ellipse(282,398,127,19,'#a87645');ellipse(282,391,106,18,'#bc8a51');ellipse(282,385,78,15,'#c99a5e');ellipse(282,379,44,11,'#8a5c38');
+ellipse(282,391,24,18,'#4b3021');ellipse(282,390,17,13,'#2c2119');rect(268,380,29,8,'#49301f');
+for(let i=0;i<24;i++){const x=190+(i*37)%180,y=365+(i*19)%35;rect(x,y,3,2,i%2?'#d2a66c':'#875a37')}
+/* rocks and food crumbs */
+for(let i=0;i<9;i++){const x=520+i*31,y=386+(i%3)*5;ellipse(x,y,7,4,'#747b57');ellipse(x-2,y-2,3,1,'#a7a17a')}
+for(let i=0;i<7;i++){const x=655+i*15,y=363+(i%2)*5;rect(x,y,7,6,'#d6b85d');rect(x+1,y-1,3,2,'#f0d88c')}
+for(let i=0;i<5;i++){const x=80+i*18,y=390+(i%2)*4;rect(x,y,5,4,'#d6b85d')}
+drawGrassTuft(80,407,1.5);drawGrassTuft(875,407,1.6);
+/* colony paths */
+ctx.setLineDash([3,6]);line(282,399,668,368,'#d9c18a',2);ctx.setLineDash([]);
+if(!paused){for(const a of ants){a.phase+=.12;if(a.pause>0)a.pause--;else{a.x+=(a.targetX-a.x)*.012*a.speed;a.y+=(a.targetY-a.y)*.012*a.speed;if(Math.hypot(a.targetX-a.x,a.targetY-a.y)<7||Math.random()<.003){a.targetX=rand(180,755);a.targetY=rand(360,405);a.dir=a.targetX<a.x?-1:1;a.pause=rand(5,30)}}}}ants.forEach(a=>drawAnt(a,1.55));
+/* queen is larger and marked */
+drawAnt({x:queen.x,y:queen.y,type:'soldier',phase:tick*.04,dir:1,carry:false},2.2);ellipse(queen.x+8,queen.y-13,3,2,'#e7c66f');
+/* floating dust motes */
+for(let i=0;i<18;i++){const x=(i*59+tick*.25)%W,y=235+(i*31)%150+Math.sin(tick*.025+i)*3;rect(x,y,2,2,'#d7d19b')}
+ctx.fillStyle='#f4e6c0';ctx.font='bold 14px monospace';ctx.fillText('COLONIA PRINCIPAL',205,315);
+ctx.fillStyle='#4d281e';ctx.font='bold 12px monospace';ctx.fillText('RUTA DE RECOLECCIÓN',600,345)}
+function rock(x,y,w,h){ellipse(x,y,w,h,'#533b2a');ellipse(x-2,y-2,w*.7,h*.65,'#91704d');rect(x-4,y-3,4,2,'#c09a69')}
+function nest(){rect(0,0,W,H,'#39291f');rect(0,0,W,40,'#8eb35b');rect(0,40,W,12,'#b7d47a');rect(0,52,W,H-52,'#b17d4c');rect(0,65,W,H-65,'#8a5c39');
+/* soil strata and stipple */
+for(let y=70;y<500;y+=38){rect(0,y,W,2,y%3?'#a9794d':'#68462e');for(let x=(y*3)%27;x<W;x+=54)rect(x,y+7,rand(2,5),2,'#c08a55')}
+texture(53,240,['#72492f','#d09a5f','#5d3b29','#986541'],75,490,3);
+/* cutaway perimeter and branched tunnel network */
+ctx.fillStyle='#4e3021';ctx.beginPath();ctx.moveTo(75,95);ctx.lineTo(885,95);ctx.lineTo(885,436);ctx.lineTo(75,436);ctx.closePath();ctx.fill();
+ctx.strokeStyle='#d5a36b';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(470,102);ctx.lineTo(470,153);ctx.lineTo(220,153);ctx.lineTo(220,200);ctx.moveTo(470,153);ctx.lineTo(470,200);ctx.moveTo(470,153);ctx.lineTo(720,153);ctx.lineTo(720,200);ctx.moveTo(470,153);ctx.lineTo(470,345);ctx.stroke();
+ctx.strokeStyle='#35251c';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(470,102);ctx.lineTo(470,153);ctx.lineTo(220,153);ctx.lineTo(220,200);ctx.moveTo(470,153);ctx.lineTo(470,200);ctx.moveTo(470,153);ctx.lineTo(720,153);ctx.lineTo(720,200);ctx.moveTo(470,153);ctx.lineTo(470,345);ctx.stroke();
+/* chambers with carved walls */
+const chambers=[{x:115,y:190,w:210,h:132,label:'CÁMARA DE LA REINA',c:'#b98755'},{x:365,y:190,w:210,h:132,label:'CRIADERO',c:'#c49560'},{x:615,y:190,w:210,h:132,label:'ALMACÉN',c:'#b98755'},{x:365,y:345,w:210,h:92,label:'CUARTEL',c:'#a8794e'}];
+for(const r of chambers){rect(r.x-5,r.y-5,r.w+10,r.h+10,'#422a1d');rect(r.x,r.y,r.w,r.h,'#d2a16a');rect(r.x+5,r.y+5,r.w-10,r.h-10,r.c);rect(r.x+8,r.y+8,r.w-16,5,'#e1b77c');rect(r.x+8,r.y+r.h-12,r.w-16,5,'#8b5c3a');ctx.fillStyle='#4d2e1c';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText(r.label,r.x+r.w/2,r.y+22);ctx.textAlign='left';for(let i=0;i<12;i++){const x=r.x+14+(i*31)%(r.w-24),y=r.y+34+(i*17)%(r.h-48);rect(x,y,3,2,i%2?'#e5bd86':'#93633d')}}
+/* queen nest */
+drawAnt({x:222,y:262,type:'soldier',phase:tick*.025,dir:1},3.1);for(let i=0;i<5;i++){ellipse(165+i*21,291,6,8,'#f3e4bb');ellipse(164+i*21,289,3,4,'#fff3d4')}
+/* eggs / larvae */
+for(let i=0;i<Math.min(eggs,20);i++){const x=397+(i%7)*22,y=242+Math.floor(i/7)*19;ellipse(x,y,6,4,'#fff0cf');ellipse(x-1,y-1,2,1,'#fff')}
+/* food piles */
+for(let i=0;i<Math.min(Math.floor(food/2),24);i++){const x=651+(i%6)*22,y=240+Math.floor(i/6)*19;rect(x,y,10,7,'#b88a3e');rect(x+1,y-2,4,2,'#e7c66e');rect(x+6,y+2,2,2,'#f4df9b')}
+/* soldier barracks and moving ants */
+for(let i=0;i<Math.max(3,workers+soldiers);i++){const a=ants[i%Math.max(1,ants.length)];const x=395+(i%7)*24+Math.sin(tick*.025+i)*3,y=390+Math.floor(i/7)*18+Math.cos(tick*.03+i)*2;drawAnt({x,y,type:i<soldiers?'soldier':'worker',phase:tick*.1+i,dir:i%2?1:-1,carry:i%4===0},1.1)}
+for(let i=0;i<14;i++)rock(90+i*57,470+(i%2)*9,7,4);
+ctx.fillStyle='#f5e2c0';ctx.font='bold 13px monospace';ctx.fillText('CORTE DEL HORMIGUERO · SUELO EN CAPAS',95,485)}
+function update(){if(!paused){tick++;if(tick%900===0){day++;food=Math.max(0,food-2);if(eggs>0&&food>=3){eggs--;workers++;ants.push(ant(260,360));food-=3;log('🥚 Una larva creció y se convirtió en obrera.')}ui()}if(tick%110===0&&view==='surface'){food+=1;soil+=1}if(tick%240===0&&soldiers>0){log('⚔️ Tus soldados patrullan los túneles y el territorio.')}}}
+function draw(){ctx.clearRect(0,0,W,H);update();if(view==='surface')surface();else nest();requestAnimationFrame(draw)}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('viewTitle').textContent=view==='surface'?'Superficie':'Hormiguero';document.getElementById('legend').textContent=view==='surface'?'🌿 Obreras animadas: exploran, cargan comida y recorren el césped':'🕳️ Cámaras excavadas, huevos, reservas y soldados'}));
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶':'Ⅱ';syncMusic();ui()};
 document.getElementById('musicBtn').onclick=()=>{musicEnabled=!musicEnabled;syncMusic()};
-document.addEventListener('visibilitychange',syncMusic);
-document.getElementById('forageBtn').onclick=()=>{if(paused)return;food+=5;soil+=1;log('🍯 Las recolectoras regresaron con alimento.');ui()};
+document.addEventListener('visibilitychange',syncMusic);document.addEventListener('antapphide',musicStop);document.addEventListener('antappshow',()=>{syncMusic()});window.addEventListener('pagehide',musicStop);
+document.getElementById('forageBtn').onclick=()=>{if(paused)return;food+=5;soil+=1;ants.forEach(a=>{a.targetX=650+rand(-40,90);a.targetY=370+rand(-10,20);a.carry=true});log('🍯 Las recolectoras salieron y volvieron con alimento.');ui()};
 document.getElementById('digBtn').onclick=()=>{if(soil<8){log('🪨 No tienes suficiente tierra disponible.');return}soil-=8;rooms++;log('⌁ Las obreras excavaron una nueva cámara.');ui()};
 document.getElementById('hatchBtn').onclick=()=>{if(food<12){log('🍯 Necesitas 12 unidades de alimento.');return}food-=12;eggs++;log('🥚 La reina puso un nuevo huevo.');ui()};
-document.getElementById('soldierBtn').onclick=()=>{if(food<15){log('🍯 Necesitas 15 unidades de alimento para entrenar un soldado.');return}food-=15;soldiers++;ants.push(ant(260,350,'soldier'));log('⚔️ Una obrera se ha especializado como soldado.');ui()};
-canvas.addEventListener('pointerdown',e=>{if(view!=='surface')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*960,y=(e.clientY-r.top)/r.height*500;if(x>600&&y>285&&y<390){if(soldiers===0){log('⚠️ Aún no tienes soldados para atacar.');return}enemy.hp=Math.max(0,enemy.hp-soldiers*8);log('⚔️ ¡Tus soldados atacan a la colonia rival!');if(enemy.hp===0){food+=18;log('🏆 ¡Victoria! Has tomado sus reservas.')}ui()}});
-ui();draw();
+document.getElementById('soldierBtn').onclick=()=>{if(food<15){log('🍯 Necesitas 15 unidades de alimento.');return}food-=15;soldiers++;ants.push(ant(260,360,'soldier'));log('⚔️ Una obrera se especializó como soldado.');ui()};
+canvas.addEventListener('pointerdown',e=>{if(view!=='surface')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>600&&y>285&&y<405){if(soldiers===0){log('⚠️ Aún no tienes soldados para atacar.');return}food+=Math.max(0,soldiers*2);log('⚔️ ¡Tus soldados defendieron el territorio y encontraron alimento!');ui()}});
+ui();musicStart();draw();
 })();
