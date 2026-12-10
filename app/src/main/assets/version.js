@@ -6,7 +6,7 @@
     version: '0.4.0',
     versionCode: 4,
     channel: 'public-test',
-    packageId: 'com.sergiodev.antempire',
+    packageId: 'com.sergiodev.AntEmpire1',
     platform: 'android',
     orientation: 'landscape',
     developer: 'SergioOficial',
