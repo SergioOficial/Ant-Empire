@@ -22,7 +22,7 @@ val downloadLauncherIcon by tasks.registering {
 val downloadPixelArtTextures by tasks.registering {
     val textureFiles = listOf(
         "pixel_art_forest.png" to "https://opengameart.org/sites/default/files/pixel_art_forest.png",
-        "pixel_art_cave.png" to "https://opengameart.org/sites/default/files/cavetileset_0.png"
+        "pixel_art_cave.png" to "https://opengameart.org/sites/default/files/cave_assets_1.png"
     )
     outputs.files(textureFiles.map { (name, _) -> layout.projectDirectory.file("src/main/assets/$name") })
     doLast {
