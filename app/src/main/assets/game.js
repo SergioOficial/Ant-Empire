@@ -1,6 +1,8 @@
 (()=>{'use strict';
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
 const W=960,H=500;
+// Render a low-resolution framebuffer and scale it with nearest-neighbour filtering.
+canvas.width=480;canvas.height=250;ctx.imageSmoothingEnabled=false;
 let view='surface',paused=false,tick=0,food=35,soil=20,workers=4,soldiers=0,eggs=2,rooms=1,day=1;
 let ants=[],particles=[],musicEnabled=true,audioCtx=null,musicTimer=null,noteIndex=0,ambientStarted=false;
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -43,24 +45,39 @@ function groundShadow(x,y,rx,ry,alpha=.25){ctx.fillStyle='rgba(20,19,13,'+alpha+
 function texture(seed,amount,colors,minY,maxY,size=3){for(let i=0;i<amount;i++){const x=(i*seed*17+Math.sin(i*91.7)*10000)%W,y=minY+((i*seed*31+Math.cos(i*23.2)*10000)%(maxY-minY));rect(x,y,size+(i%4),size,colors[i%colors.length])}}
 function drawGrassTuft(x,y,s=1){line(x,y,x-5*s,y-10*s,'#3c6534',2*s);line(x,y,x+1*s,y-14*s,'#4b783a',2*s);line(x,y,x+7*s,y-8*s,'#638b42',2*s);rect(x-2*s,y,5*s,2*s,'#705438')}
 function drawFlower(x,y){rect(x-1,y,2,6,'#3d6a34');rect(x-4,y-4,3,3,'#e6d58a');rect(x+1,y-5,3,3,'#f1e4b4');rect(x+2,y,3,3,'#e6d58a');rect(x-3,y+1,3,3,'#f1e4b4')}
-function drawAnt(a,scale=1){const x=a.x,y=a.y+Math.sin(a.phase)*1.3,walk=Math.sin(a.phase*2.8),s=scale*(a.type==='soldier'?1.28:1);
-ctx.save();groundShadow(x,y+7*s,10*s,2.8*s,.34);ctx.translate(Math.round(x),Math.round(y));ctx.scale(a.dir,1);
-const shell=a.type==='soldier'?'#7d2920':'#493027',shade=a.type==='soldier'?'#431a16':'#251b18',light=a.type==='soldier'?'#b54a32':'#80513a';
-/* animated six legs */
-for(let i=0;i<3;i++){const yy=(i-1)*2.5*s,step=walk*(i%2?1:-1)*2.3*s;line((-2+i*3)*s,yy,( -5+i*3)*s+step,(yy+5*s),'#211a17',1.25*s);line((-5+i*3)*s+step,yy+5*s,(-8+i*3)*s+step,yy+7*s,'#211a17',1.1*s);line((2+i*3)*s,yy,(5+i*3)*s-step,yy+5*s,'#211a17',1.25*s);line((5+i*3)*s-step,yy+5*s,(8+i*3)*s-step,yy+7*s,'#211a17',1.1*s)}
-/* antennae */
-line(5*s,-3*s,8*s,-7*s,shade,1.1*s);line(8*s,-7*s,11*s,-8*s,shade,1*s);
-line(5*s,-2*s,10*s,-3*s,shade,1*s);
-/* three readable body sections */
-ellipse(-5*s,0,5.2*s,4.2*s,shade);ellipse(-5*s,-.8*s,4.2*s,3.3*s,shell);ellipse(-6*s,-2*s,2*s,1*s,light);
-ellipse(1*s,0,3.7*s,3.1*s,shade);ellipse(1*s,-.7*s,3*s,2.5*s,light);
-ellipse(7*s,-.2*s,3.1*s,3.2*s,shade);ellipse(7*s,-.8*s,2.5*s,2.6*s,shell);
-ellipse(8*s,-1.8*s,1.2*s,.7*s,light);
-rect(8.5*s,-2.1*s,.8*s,.8*s,'#f2d69a');
-if(a.carry){rect(-13*s,-7*s,4*s,4*s,'#e4bd59');rect(-12*s,-8*s,2*s,2*s,'#f6df8b')}
-ctx.restore()}
+function drawAnt(a,scale=1){
+ const x=Math.round(a.x/2)*2,y=Math.round((a.y+Math.sin(a.phase)*1.3)/2)*2;
+ const walk=Math.sin(a.phase*2.8),s=scale*(a.type==='soldier'?1.28:1);
+ ctx.save();groundShadow(x,y+7*s,10*s,2.8*s,.34);ctx.translate(x,y);ctx.scale(a.dir,1);
+ const shell=a.type==='soldier'?'#8d3024':'#563326',shade=a.type==='soldier'?'#401b17':'#281b16',light=a.type==='soldier'?'#c65b3d':'#956044';
+ // Six articulated legs, deliberately snapped to the pixel grid.
+ for(let i=0;i<3;i++){
+  const yy=(i-1)*3*s,step=Math.round(walk*(i%2?1:-1)*2*s);
+  line((-2+i*3)*s,yy,(-5+i*3)*s+step,yy+5*s,'#211714',2*s);
+  line((-5+i*3)*s+step,yy+5*s,(-8+i*3)*s+step,yy+7*s,'#211714',2*s);
+  line((2+i*3)*s,yy,(5+i*3)*s-step,yy+5*s,'#211714',2*s);
+  line((5+i*3)*s-step,yy+5*s,(8+i*3)*s-step,yy+7*s,'#211714',2*s);
+ }
+ // Antennae and segmented chitin shell.
+ line(8*s,-4*s,11*s,-9*s,shade,2*s);line(11*s,-9*s,14*s,-10*s,shade,2*s);
+ line(7*s,-3*s,12*s,-5*s,shade,2*s);
+ rect(-12*s,-4*s,10*s,8*s,shade);rect(-11*s,-5*s,8*s,6*s,shell);
+ rect(-10*s,-5*s,3*s,2*s,light);rect(-2*s,-4*s,8*s,8*s,shade);
+ rect(-1*s,-5*s,6*s,6*s,light);rect(0*s,-5*s,3*s,2*s,'#d18a5d');
+ rect(7*s,-5*s,8*s,9*s,shade);rect(8*s,-6*s,6*s,7*s,shell);
+ rect(9*s,-6*s,3*s,2*s,light);rect(13*s,-3*s,2*s,2*s,'#f0d39a');
+ if(a.carry){rect(-16*s,-10*s,5*s,5*s,'#c99b43');rect(-15*s,-11*s,3*s,2*s,'#f5dc86')}
+ ctx.restore();
+}
 function surface(){rect(0,0,W,H,'#8fae59');
-/* tiled grass with tonal variation */
+// Layered distant landscape: sky, cloud banks and overlapping hills create 2.5D depth.
+rect(0,0,W,118,'#8fc1cf');rect(0,82,W,40,'#9acbca');
+for(let i=0;i<6;i++){const cx=((i*197+tick*.12)%(W+180))-90,cy=25+(i%3)*19;rect(cx,cy,42,8,'#e5e5c4');rect(cx+10,cy-5,24,8,'#f0edcf');rect(cx+35,cy+2,19,6,'#d6e4c6')}
+for(let i=0;i<7;i++){const x=i*165-45;ellipse(x+55,116,100,34,'#6f9a59');ellipse(x+105,108,76,28,'#7da65f');}
+rect(0,128,W,12,'#789c55');
+/* tiled grass with tonal variation and a visible foreground plane */
+rect(0,140,W,268,'#86a653');
+for(let i=0;i<22;i++){const x=(i*149)%W,y=148+(i*83)%240;rect(x,y,18,3,'#a7bf6a');rect(x+5,y+4,7,2,'#6f9147');}
 for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){const n=(x*7+y*13)%5;rect(x,y,32,32,['#8ba957','#91b15b','#83a251','#97b660','#87a653'][n]);rect(x+4,y+5,12,3,'#9fbd68');rect(x+19,y+20,8,3,'#739348')}
 texture(71,230,['#6f9146','#729247','#a6bd69','#b2c875'],5,455,2);
 for(let i=0;i<36;i++){const x=(i*137)%950,y=170+(i*61)%290;drawGrassTuft(x,y,.65+(i%3)*.2)}
@@ -76,6 +93,9 @@ for(let i=0;i<8;i++){const x=80+i*117;line(x,410,x+Math.sin(i)*13,448+(i%3)*9,'#
 groundShadow(282,415,150,10,.38);oval3D(282,407,145,17,'#805536','#bd8b54','#4b3022');oval3D(282,398,127,19,'#a87645','#d3a36a','#70472f');oval3D(282,391,106,18,'#bc8a51','#e1b779','#805332');oval3D(282,385,78,15,'#c99a5e','#ebc98a','#8a5c38');
 ellipse(282,391,24,18,'#4b3021');ellipse(282,390,17,13,'#2c2119');rect(268,380,29,8,'#49301f');
 for(let i=0;i<24;i++){const x=190+(i*37)%180,y=365+(i*19)%35;rect(x,y,3,2,i%2?'#d2a66c':'#875a37')}
+/* layered foreground stones, clover and small environmental props */
+for(let i=0;i<16;i++){const x=(i*71+35)%W,y=392+(i%4)*3;ellipse(x,y,9+(i%3)*2,4,'#6b7950');rect(x-3,y-4,6,2,'#a1a47a');}
+for(let i=0;i<9;i++){const x=35+i*103,y=376+(i%3)*7;drawGrassTuft(x,y,1.05);}
 /* rocks and food crumbs */
 for(let i=0;i<9;i++){const x=520+i*31,y=386+(i%3)*5;ellipse(x,y,7,4,'#747b57');ellipse(x-2,y-2,3,1,'#a7a17a')}
 for(let i=0;i<7;i++){const x=655+i*15,y=363+(i%2)*5;rect(x,y,7,6,'#d6b85d');rect(x+1,y-1,3,2,'#f0d88c')}
@@ -113,7 +133,7 @@ for(let i=0;i<Math.max(3,workers+soldiers);i++){const a=ants[i%Math.max(1,ants.l
 for(let i=0;i<14;i++)rock(90+i*57,470+(i%2)*9,7,4);
 ctx.fillStyle='#f5e2c0';ctx.font='bold 13px monospace';ctx.fillText('CORTE DEL HORMIGUERO · SUELO EN CAPAS',95,485)}
 function update(){if(!paused){tick++;if(tick%300===0)saveGame();if(tick%900===0){day++;food=Math.max(0,food-2);if(eggs>0&&food>=3){eggs--;workers++;ants.push(ant(260,360));food-=3;log('🥚 Una larva creció y se convirtió en obrera.')}ui()}if(tick%110===0&&view==='surface'){food+=1;soil+=1}if(tick%240===0&&soldiers>0){log('⚔️ Tus soldados patrullan los túneles y el territorio.')}}}
-function draw(){ctx.clearRect(0,0,W,H);update();if(view==='surface')surface();else nest();requestAnimationFrame(draw)}
+function draw(){ctx.setTransform(.5,0,0,.5,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,H);update();if(view==='surface')surface();else nest();requestAnimationFrame(draw)}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('viewTitle').textContent=view==='surface'?'Superficie':'Hormiguero';document.getElementById('legend').textContent=view==='surface'?'🌿 Obreras animadas: exploran, cargan comida y recorren el césped':'🕳️ Cámaras excavadas, huevos, reservas y soldados'}));
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶':'Ⅱ';syncMusic();ui()};
 document.getElementById('musicBtn').onclick=()=>{musicEnabled=!musicEnabled;syncMusic()};
