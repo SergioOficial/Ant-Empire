@@ -1,11 +1,13 @@
 {
   "name": "Ant Empire",
-  "version": "0.1.1",
-  "versionCode": 2,
+  "version": "0.3.0",
+  "versionCode": 3,
   "status": "public-test-build",
   "platform": "android",
   "orientation": "landscape",
   "build": "github-actions-debug",
   "icon": "IMG-20261209-WA0052.jpg",
+  "patchManifest": "version.json",
+  "patchCheck": "online-version-check",
   "download": "https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk"
 }
