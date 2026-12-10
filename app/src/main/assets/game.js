@@ -9,15 +9,36 @@ const ant=(x,y,type='worker')=>({x,y,type,phase:rand(0,Math.PI*2),speed:rand(.45
 for(let i=0;i<workers;i++)ants.push(ant(250+rand(-30,30),350+rand(-20,20)));
 for(let i=0;i<soldiers;i++)ants.push(ant(270,350,'soldier'));
 const queen={x:226,y:247,phase:0};
+
+const SAVE_KEY='ant-empire-save-v1';
+function loadGame(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+  const s=JSON.parse(raw);
+  for(const k of ['food','soil','workers','soldiers','eggs','rooms','day','tick'])if(Number.isFinite(s[k]))window[k]=s[k];
+  food=Math.max(0,Number(s.food)||35);soil=Math.max(0,Number(s.soil)||20);
+  workers=Math.max(1,Number(s.workers)||4);soldiers=Math.max(0,Number(s.soldiers)||0);
+  eggs=Math.max(0,Number(s.eggs)||0);rooms=Math.max(1,Number(s.rooms)||1);day=Math.max(1,Number(s.day)||1);tick=Math.max(0,Number(s.tick)||0);
+  if(Array.isArray(s.ants)&&s.ants.length<250)ants=s.ants.filter(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)).map(a=>({...a}));
+  if(s.queen&&Number.isFinite(s.queen.x)&&Number.isFinite(s.queen.y))Object.assign(queen,s.queen);
+ }catch(e){console.warn('No se pudo cargar la partida',e)}
+}
+function saveGame(){
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({food,soil,workers,soldiers,eggs,rooms,day,tick,ants,queen,version:1,savedAt:Date.now()}));}
+ catch(e){console.warn('No se pudo guardar la partida',e)}
+}
+loadGame();
+
 function note(freq,delay=0){if(!audioCtx||audioCtx.state!=='running')return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.018,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+.8);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.82)}
 function musicStart(){if(!musicEnabled||paused||document.hidden)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx)audioCtx=new AC();audioCtx.resume().then(()=>{if(!musicTimer){const play=()=>{if(!musicEnabled||paused||document.hidden)return;note(melody[noteIndex%melody.length]);if(noteIndex%4===0)note(melody[(noteIndex+4)%melody.length]/2,.08);noteIndex++};play();musicTimer=setInterval(play,720)};document.getElementById('musicBtn').textContent='♫ Música: ON'}).catch(()=>{})}catch(e){}}
 function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});const b=document.getElementById('musicBtn');if(b)b.textContent='♫ Música: '+(musicEnabled?'ON':'OFF')}
 function syncMusic(){if(musicEnabled&&!paused&&!document.hidden)musicStart();else musicStop()}
 function log(s){const el=document.getElementById('log'),p=document.createElement('p');p.textContent=s;el.prepend(p);while(el.children.length>5)el.lastChild.remove()}
-function ui(){for(const [id,v] of Object.entries({food:Math.floor(food),soil,population:workers+soldiers+1,workers,soldiers,eggs,rooms,day}))document.getElementById(id).textContent=v;const p=Math.min(100,Math.floor((workers+soldiers+rooms+eggs)/50*100));document.getElementById('progressText').textContent=p+'%';document.getElementById('progressBar').style.width=p+'%';document.getElementById('status').textContent=paused?'Pausada':'En desarrollo'}
+function ui(){saveGame();for(const [id,v] of Object.entries({food:Math.floor(food),soil,population:workers+soldiers+1,workers,soldiers,eggs,rooms,day}))document.getElementById(id).textContent=v;const p=Math.min(100,Math.floor((workers+soldiers+rooms+eggs)/50*100));document.getElementById('progressText').textContent=p+'%';document.getElementById('progressBar').style.width=p+'%';document.getElementById('status').textContent=paused?'Pausada':'En desarrollo'}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function line(x,y,x2,y2,c,w=2){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
-function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}\nfunction oval3D(x,y,rx,ry,base,light,dark){const g=ctx.createRadialGradient(x-rx*.34,y-ry*.48,Math.max(1,rx*.08),x,y,Math.max(rx,ry)*1.15);g.addColorStop(0,light);g.addColorStop(.48,base);g.addColorStop(1,dark);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}\nfunction groundShadow(x,y,rx,ry,alpha=.25){ctx.fillStyle='rgba(20,19,13,'+alpha+')';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function oval3D(x,y,rx,ry,base,light,dark){const g=ctx.createRadialGradient(x-rx*.34,y-ry*.48,Math.max(1,rx*.08),x,y,Math.max(rx,ry)*1.15);g.addColorStop(0,light);g.addColorStop(.48,base);g.addColorStop(1,dark);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}\nfunction groundShadow(x,y,rx,ry,alpha=.25){ctx.fillStyle='rgba(20,19,13,'+alpha+')';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
 function texture(seed,amount,colors,minY,maxY,size=3){for(let i=0;i<amount;i++){const x=(i*seed*17+Math.sin(i*91.7)*10000)%W,y=minY+((i*seed*31+Math.cos(i*23.2)*10000)%(maxY-minY));rect(x,y,size+(i%4),size,colors[i%colors.length])}}
 function drawGrassTuft(x,y,s=1){line(x,y,x-5*s,y-10*s,'#3c6534',2*s);line(x,y,x+1*s,y-14*s,'#4b783a',2*s);line(x,y,x+7*s,y-8*s,'#638b42',2*s);rect(x-2*s,y,5*s,2*s,'#705438')}
 function drawFlower(x,y){rect(x-1,y,2,6,'#3d6a34');rect(x-4,y-4,3,3,'#e6d58a');rect(x+1,y-5,3,3,'#f1e4b4');rect(x+2,y,3,3,'#e6d58a');rect(x-3,y+1,3,3,'#f1e4b4')}
@@ -90,12 +111,12 @@ for(let i=0;i<Math.min(Math.floor(food/2),24);i++){const x=651+(i%6)*22,y=240+Ma
 for(let i=0;i<Math.max(3,workers+soldiers);i++){const a=ants[i%Math.max(1,ants.length)];const x=395+(i%7)*24+Math.sin(tick*.025+i)*3,y=390+Math.floor(i/7)*18+Math.cos(tick*.03+i)*2;drawAnt({x,y,type:i<soldiers?'soldier':'worker',phase:tick*.1+i,dir:i%2?1:-1,carry:i%4===0},1.1)}
 for(let i=0;i<14;i++)rock(90+i*57,470+(i%2)*9,7,4);
 ctx.fillStyle='#f5e2c0';ctx.font='bold 13px monospace';ctx.fillText('CORTE DEL HORMIGUERO · SUELO EN CAPAS',95,485)}
-function update(){if(!paused){tick++;if(tick%900===0){day++;food=Math.max(0,food-2);if(eggs>0&&food>=3){eggs--;workers++;ants.push(ant(260,360));food-=3;log('🥚 Una larva creció y se convirtió en obrera.')}ui()}if(tick%110===0&&view==='surface'){food+=1;soil+=1}if(tick%240===0&&soldiers>0){log('⚔️ Tus soldados patrullan los túneles y el territorio.')}}}
+function update(){if(!paused){tick++;if(tick%300===0)saveGame();if(tick%900===0){day++;food=Math.max(0,food-2);if(eggs>0&&food>=3){eggs--;workers++;ants.push(ant(260,360));food-=3;log('🥚 Una larva creció y se convirtió en obrera.')}ui()}if(tick%110===0&&view==='surface'){food+=1;soil+=1}if(tick%240===0&&soldiers>0){log('⚔️ Tus soldados patrullan los túneles y el territorio.')}}}
 function draw(){ctx.clearRect(0,0,W,H);update();if(view==='surface')surface();else nest();requestAnimationFrame(draw)}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('viewTitle').textContent=view==='surface'?'Superficie':'Hormiguero';document.getElementById('legend').textContent=view==='surface'?'🌿 Obreras animadas: exploran, cargan comida y recorren el césped':'🕳️ Cámaras excavadas, huevos, reservas y soldados'}));
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶':'Ⅱ';syncMusic();ui()};
 document.getElementById('musicBtn').onclick=()=>{musicEnabled=!musicEnabled;syncMusic()};
-document.addEventListener('visibilitychange',syncMusic);document.addEventListener('antapphide',musicStop);document.addEventListener('antappshow',()=>{syncMusic()});window.addEventListener('pagehide',musicStop);
+document.addEventListener('visibilitychange',()=>{syncMusic();if(document.hidden)saveGame()});window.addEventListener('pagehide',saveGame);window.addEventListener('beforeunload',saveGame);document.addEventListener('antapphide',musicStop);document.addEventListener('antappshow',()=>{syncMusic()});window.addEventListener('pagehide',musicStop);
 document.getElementById('forageBtn').onclick=()=>{if(paused)return;food+=5;soil+=1;ants.forEach(a=>{a.targetX=650+rand(-40,90);a.targetY=370+rand(-10,20);a.carry=true});log('🍯 Las recolectoras salieron y volvieron con alimento.');ui()};
 document.getElementById('digBtn').onclick=()=>{if(soil<8){log('🪨 No tienes suficiente tierra disponible.');return}soil-=8;rooms++;log('⌁ Las obreras excavaron una nueva cámara.');ui()};
 document.getElementById('hatchBtn').onclick=()=>{if(food<12){log('🍯 Necesitas 12 unidades de alimento.');return}food-=12;eggs++;log('🥚 La reina puso un nuevo huevo.');ui()};
