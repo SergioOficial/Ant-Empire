@@ -42,7 +42,6 @@ val downloadPixelArtTextures by tasks.registering {
     }
 }
 
-
 val downloadGameArtwork by tasks.registering {
     val artwork = listOf(
         "menu_background.jpg" to "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/IMG-20261210-WA0008.jpg",
@@ -66,7 +65,12 @@ tasks.named("preBuild").configure {
 }
 
 val antEmpireVersion = Regex("""version:\s*'([^']+)'""")
-    .find(file("src/main/assets/version.js").readText())?.groupValues?.get(1) ?: "0.4.0"
+    .find(file("src/main/assets/version.js").readText())?.groupValues?.get(1) ?: "0.6.1"
+
+val signingStorePath = System.getenv("ANT_KEYSTORE_PATH")
+val signingStorePassword = System.getenv("ANT_KEYSTORE_PASSWORD")
+val signingKeyAlias = System.getenv("ANT_KEY_ALIAS")
+val signingKeyPassword = System.getenv("ANT_KEY_PASSWORD")
 
 android {
     namespace = "com.sergiodev.antempire"
@@ -80,6 +84,17 @@ android {
         versionName = antEmpireVersion
     }
 
+    signingConfigs {
+        create("release") {
+            if (!signingStorePath.isNullOrBlank()) {
+                storeFile = file(signingStorePath)
+            }
+            storePassword = signingStorePassword
+            keyAlias = signingKeyAlias
+            keyPassword = signingKeyPassword
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -91,6 +106,7 @@ android {
 
     buildTypes {
         getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             isShrinkResources = false
         }
