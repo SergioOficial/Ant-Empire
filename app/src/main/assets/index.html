@@ -7,16 +7,16 @@
 <body>
 <div id="app">\n<section id="updaterScreen" class="updater-screen" aria-live="polite">
   <div class="updater-brand"><span>🐜</span><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div>
-  <div class="updater-center"><div class="updater-emblem">🐜</div><p class="eyebrow">CENTRO DE ACTUALIZACIONES</p><h1 id="updaterTitle">Preparando la colonia...</h1><p id="updaterMessage">Comprobando si hay mejoras disponibles.</p><div class="update-track"><div id="updateProgress"></div></div><div class="update-meta"><span id="updatePercent">0%</span><span id="updateSize">Conectando...</span></div><div id="updateNotes" class="update-notes">Buscando novedades para tu colonia.</div><button id="continueOffline" type="button" class="big-btn updater-continue" hidden>CONTINUAR SIN ACTUALIZAR</button></div>
+  <div class="updater-center"><div class="updater-emblem" aria-hidden="true">AE</div><p class="eyebrow">CENTRO DE ACTUALIZACIONES</p><h1 id="updaterTitle">Preparando la colonia...</h1><p id="updaterMessage">Comprobando si hay mejoras disponibles.</p><div class="update-track"><div id="updateProgress"></div></div><div class="update-meta"><span id="updatePercent">0%</span><span id="updateSize">Conectando...</span></div><div id="updateNotes" class="update-notes">Buscando novedades para tu colonia.</div><button id="continueOffline" type="button" class="big-btn updater-continue" hidden>CONTINUAR SIN ACTUALIZAR</button></div>
   <div class="updater-footer"><span>PROFESOR HORMIGA · SISTEMA DE MANTENIMIENTO</span><span id="updaterVersion">v0.6.2</span></div>
 </section>
 
 <section id="menu" class="screen menu-screen">
-  <div class="menu-top"><div class="brand"><span class="antmark">🐜</span><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div><button type="button" id="settingsOpen" class="small-btn">⚙ AJUSTES</button></div>
-  <div class="menu-center"><div class="menu-emblem">🐜</div><p class="eyebrow">SIMULADOR DE COLONIAS</p><h1>ANT <span>EMPIRE</span></h1><p class="tagline">Construye. Explora. Sobrevive.</p>
-    <div class="menu-actions"><button type="button" id="startStory" class="big-btn">📖 MODO HISTORIA</button><button type="button" id="startFree" class="big-btn">🌿 MODO LIBRE</button><button id="lanBtn" class="big-btn locked" disabled>⌁ MULTIJUGADOR LAN · PRÓXIMAMENTE</button></div>
+  <div class="menu-top"><div class="brand"><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div><button type="button" id="settingsOpen" class="small-btn">AJUSTES</button></div>
+  <div class="menu-center"><p class="eyebrow">SIMULADOR DE COLONIAS</p><h1>ANT <span>EMPIRE</span></h1><p class="tagline">Construye. Explora. Sobrevive.</p>
+    <div class="menu-actions"><button type="button" id="startStory" class="big-btn">MODO HISTORIA</button><button type="button" id="startFree" class="big-btn">MODO LIBRE</button></div>
   </div>
-  <div class="menu-bottom"><button type="button" id="creditsToggle" class="small-btn">CRÉDITOS ⬇</button><div class="bottom-right-actions"><button type="button" id="tutorialOpen" class="small-btn">🐜 TUTORIAL</button><button type="button" id="startCampaign" class="big-btn primary start-bottom">▶ INICIAR</button></div><div id="creditsPanel" class="credits hidden"><b>ANT EMPIRE</b><span>Creado por SergioOficial</span><span>Arte y simulación pixel art · Música original</span><span>Pixel Art Forest Tilesets — AdebGameSoft · CC0 (OpenGameArt) · Cave Tileset — GrafxKid · CC0 (OpenGameArt)</span><span>2D Tilesets — kddove85 · CC0 (OpenGameArt)</span><button id="creditsClose">VOLVER AL MENÚ</button></div><span class="version" id="versionLabel">v0.6.2 · PUBLIC TEST</span></div>
+  <div class="menu-bottom"><span class="version" id="versionLabel">v0.6.3 · PUBLIC TEST</span></div>
 </section>
 <section id="game" class="screen game-screen hidden">
 <header class="topbar"><button id="homeBtn" class="icon-btn">⌂</button><div class="brand compact"><span class="antmark">🐜</span><div><b>ANT EMPIRE</b><small id="modeLabel">CAMPAÑA</small></div></div><div class="resources"><span>🍄 <b id="mushrooms">20</b></span><span>🍯 <b id="honey">0</b></span><span>🪨 <b id="stone">0</b></span><span>🐜 <b id="population">6</b></span></div><button id="musicBtn" class="small-btn music">♫ MÚSICA: OFF</button><button id="pauseBtn" class="icon-btn">Ⅱ</button></header>
