@@ -5,7 +5,12 @@
 <meta name="theme-color" content="#172016"><title>ANT EMPIRE</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
+<div id="app">\n<section id="updaterScreen" class="updater-screen" aria-live="polite">
+  <div class="updater-brand"><span>🐜</span><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div>
+  <div class="updater-center"><div class="updater-emblem">🐜</div><p class="eyebrow">CENTRO DE ACTUALIZACIONES</p><h1 id="updaterTitle">Preparando la colonia...</h1><p id="updaterMessage">Comprobando si hay mejoras disponibles.</p><div class="update-track"><div id="updateProgress"></div></div><div class="update-meta"><span id="updatePercent">0%</span><span id="updateSize">Conectando...</span></div><div id="updateNotes" class="update-notes">Buscando novedades para tu colonia.</div><button id="continueOffline" type="button" class="big-btn updater-continue" hidden>CONTINUAR SIN ACTUALIZAR</button></div>
+  <div class="updater-footer"><span>PROFESOR HORMIGA · SISTEMA DE MANTENIMIENTO</span><span id="updaterVersion">v0.6.2</span></div>
+</section>
+
 <section id="menu" class="screen menu-screen">
   <div class="menu-top"><div class="brand"><span class="antmark">🐜</span><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div><button type="button" id="settingsOpen" class="small-btn">⚙ AJUSTES</button></div>
   <div class="menu-center"><div class="menu-emblem">🐜</div><p class="eyebrow">SIMULADOR DE COLONIAS</p><h1>ANT <span>EMPIRE</span></h1><p class="tagline">Construye. Explora. Sobrevive.</p>
@@ -27,4 +32,4 @@
 <footer><span>ANT EMPIRE · <b>SUPERVIVENCIA DE COLONIAS</b></span><span id="dayLabel">DÍA 1 · ZONA 1</span></footer>
 </section>
 </div>
-<script src="version.js"></script><script src="game.js"></script></body></html>
+<script src="version.js"></script><script src="updater.js"></script></body></html>
