@@ -1,6 +1,6 @@
 # 🐜 ANT EMPIRE
 
-**Construye tu hormiguero. Organiza tu colonia. Conquista el bosque.**
+*Construye tu hormiguero. Organiza tu colonia. Conquista el bosque.*
 
 <p align="center">
   <a href="https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk">
@@ -8,7 +8,7 @@
   </a>
 </p>
 
-<p align="center">**Versión del juego:** 0.6.4 · **Tamaño:** 0,70 MB · **Android:** pantalla horizontal</p>
+<p align="center"> *Versión del juego:* 0.6.4 · *Tamaño:* 0,70 MB · *Android:* pantalla horizontal</p>
 
 El menú principal ofrece acceso directo al modo historia, modo libre y ajustes. Al abrir la aplicación, Ant Empire comprueba si hay parches disponibles, muestra el progreso de actualización y conserva los recursos descargados para iniciar sin conexión. Los parches de JavaScript y CSS se verifican mediante SHA-256.
 
