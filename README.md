@@ -8,13 +8,13 @@
   </a>
 </p>
 
-<p align="center">**Versión del juego:** 0.6.2 · **Tamaño:** 0,70 MB · **Android:** pantalla horizontal</p>
+<p align="center">**Versión del juego:** 0.6.3 · **Tamaño:** 0,70 MB · **Android:** pantalla horizontal</p>
 
-Ant Empire es un juego de estrategia y gestión de colonias de hormigas en pixel art 2.5D. Cuida a la reina, organiza las castas, excava galerías, administra recursos y envía expediciones contra colonias rivales.
+Al abrir la aplicación, Ant Empire comprueba si hay parches disponibles, muestra el progreso de actualización y conserva los recursos descargados para iniciar sin conexión. Los parches de JavaScript y CSS se verifican mediante SHA-256.\n\nAnt Empire es un juego de estrategia y gestión de colonias de hormigas en pixel art 2.5D. Cuida a la reina, organiza las castas, excava galerías, administra recursos y envía expediciones contra colonias rivales.
 
 ## 🎮 ¿Qué puedes hacer?
 
-- Crear y administrar tu hormiguero.
+- Conocer al Profesor Hormiga, el personaje guía del juego.\n- Crear y administrar tu hormiguero.
 - Proteger a la reina y decidir manualmente cuándo pone huevos (cada huevo cuesta 2 hongos y tarda 12 segundos en eclosionar).
 - Criar y organizar constructoras, obreras, exploradoras, defensoras y guerreros con sprites pixel art basados en los bocetos del juego.
 - Excavar túneles conectados y construir cámaras; las hormigas siguen rutas por los pasadizos y no atraviesan paredes.
@@ -44,7 +44,7 @@ Ant Empire es un juego de estrategia y gestión de colonias de hormigas en pixel
 
 | Dato | Detalle |
 |---|---|
-| Versión | 0.6.1 |
+| Versión | 0.6.3 |
 | Plataforma | Android |
 | Tamaño | 0,70 MB |
 | Orientación | Horizontal |
