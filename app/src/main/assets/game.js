@@ -45,8 +45,8 @@ function preferredRoom(type){const list=rooms.filter(r=>r.type===type&&r.complet
 function canStore(type){const capacity=60+roomCapacity('warehouse')*15;return type==='food'?food<capacity:type==='honey'?honey<capacity:false}
 function log(msg){const p=document.createElement('p');p.textContent=msg;$('log').prepend(p);while($('log').children.length>9)$('log').lastChild.remove()}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
-function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:5,mode,day,zone,level,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType,eggTimer,storyProgress,enemyHealth:enemies.map(e=>e.health)}))}catch(e){console.warn('Save error',e)}}
-function load(){try{let raw=localStorage.getItem(SAVE),s=JSON.parse(raw||'null');if(!s){const legacy=localStorage.getItem('ant-empire-colony-v3');s=JSON.parse(legacy||'null')}if(!s||![3,4,5].includes(s.v))return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);level=Number(s.level)||1;eggTimer=Number(s.eggTimer)||0;storyProgress=Math.max(1,Number(s.storyProgress)||1);if(Array.isArray(s.enemyHealth))enemies.forEach((e,i)=>{if(Number.isFinite(s.enemyHealth[i]))e.health=s.enemyHealth[i]});ants=ants.map(a=>({...a,outside:!!a.outside,task:a.task||null}));rooms=rooms.map(r=>({...r,priority:!!r.priority}));if(s.v<5)save();if(s.v===3){try{localStorage.removeItem('ant-empire-colony-v3')}catch(e){}}return true}catch(e){return false}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:6,mode,day,zone,level,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType,eggTimer,storyProgress,enemyHealth:enemies.map(e=>e.health)}))}catch(e){console.warn('Save error',e)}}
+function load(){try{let raw=localStorage.getItem(SAVE),s=JSON.parse(raw||'null');if(!s){const legacy=localStorage.getItem('ant-empire-colony-v3');s=JSON.parse(legacy||'null')}if(!s||![3,4,5,6].includes(s.v))return false;({mode,day,zone,food,honey,stone,eggs,ants,rooms,tiles,fog,enemyIndex,priority,priorityType}=s);if(s.v<6)eggs=[];if(tiles[9]&&tiles[9][6])tiles[9][6].kind='tunnel';if(tiles[10]&&tiles[10][6])tiles[10][6].kind='tunnel';level=Number(s.level)||1;eggTimer=Number(s.eggTimer)||0;storyProgress=Math.max(1,Number(s.storyProgress)||1);if(Array.isArray(s.enemyHealth))enemies.forEach((e,i)=>{if(Number.isFinite(s.enemyHealth[i]))e.health=s.enemyHealth[i]});ants=ants.map(a=>({...a,outside:!!a.outside,task:a.task||null}));rooms=rooms.map(r=>({...r,priority:!!r.priority}));if(s.v<6)save();if(s.v===3){try{localStorage.removeItem('ant-empire-colony-v3')}catch(e){}}return true}catch(e){return false}}
 function updateUI(){
  $('mushrooms').textContent=Math.floor(food);$('honey').textContent=Math.floor(honey);$('stone').textContent=Math.floor(stone);$('population').textContent=population();
  $('eggCount').textContent=eggs.length;$('builderCount').textContent=count('builder');$('workerCount').textContent=count('worker');$('scoutCount').textContent=count('scout');$('warriorCount').textContent=count('warrior')+count('defender');
@@ -135,7 +135,7 @@ function drawAnts(outside){
   if(antSpriteCanvas){
    const nw=antReference.naturalWidth,nh=antReference.naturalHeight;
    const red=['warrior','defender'].includes(a.type);
-   const sx=red?nw*.46:nw*.12,sy=red?nh*.27:nh*.49,sw=red?nw*.43:nw*.48,sh=red?nh*.42:nh*.36;
+   const sx=red?nw*.45:nw*.10,sy=red?nh*.19:nh*.34,sw=red?nw*.45:nw*.48,sh=red?nh*.46:nh*.43;
    const bob=walking?Math.sin(a.phase*2.6)*2:0;
    ctx.drawImage(antSpriteCanvas,sx,sy,sw,sh,-19*s,-14*s+bob,38*s,28*s);
   }else{
