@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk">
-    <img src="https://img.shields.io/badge/⬇️_DESCARGAR-ANT_EMPIRE-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Descargar Ant Empire">
+    <img src="https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/descargar.png" alt="Descargar Ant Empire" width="320">
   </a>
 </p>
 
