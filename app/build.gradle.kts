@@ -12,11 +12,19 @@ val downloadLauncherIcon by tasks.registering {
     doLast {
         val target = iconFile.asFile
         target.parentFile.mkdirs()
-        URL(iconUrl).openStream().use { input ->
+        val connection = URL(iconUrl).openConnection()
+        connection.connectTimeout = 20000
+        connection.readTimeout = 30000
+        connection.getInputStream().use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         }
         require(target.length() > 1000L) { "El icono oficial no se descargó correctamente." }
     }
+}
+
+// Asegura que @mipmap/ic_launcher exista antes de procesar AndroidManifest.xml.
+tasks.named("preBuild").configure {
+    dependsOn(downloadLauncherIcon)
 }
 
 val downloadPixelArtTextures by tasks.registering {
