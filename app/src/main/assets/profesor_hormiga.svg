@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-labelledby="title desc">
+<title id="title">Profesor Hormiga</title><desc id="desc">Hormiga semi-humanoide roja con bata blanca, gafas y corbata roja.</desc>
+<defs><linearGradient id="coat" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c9d5dc"/></linearGradient><linearGradient id="shell" x2="0" y2="1"><stop stop-color="#f07842"/><stop offset="1" stop-color="#8d301e"/></linearGradient></defs>
+<ellipse cx="210" cy="385" rx="125" ry="18" fill="#11190f" opacity=".45"/>
+<path d="M142 122Q95 42 130 20Q160 7 176 91M270 116Q319 31 346 47Q369 64 303 146" fill="none" stroke="#71301f" stroke-width="13" stroke-linecap="round"/><path d="M142 122Q95 42 130 20M270 116Q319 31 346 47" fill="none" stroke="#ef8b4d" stroke-width="7" stroke-linecap="round"/>
+<path d="M171 221Q129 224 119 268L91 363Q86 385 112 390H308Q334 385 328 363L301 268Q291 224 249 221Z" fill="url(#coat)" stroke="#26343b" stroke-width="7"/>
+<path d="M177 222L211 277L245 222L228 390H193Z" fill="#18232c"/><path d="M210 263L190 285L210 350L230 285Z" fill="#bd3030" stroke="#702222" stroke-width="4"/>
+<path d="M170 228L205 270L176 302L137 251ZM250 228L215 270L244 302L283 251Z" fill="#f7fbff" stroke="#aab7bd" stroke-width="5"/>
+<path d="M110 280L78 327Q67 342 82 355L122 375L151 337L132 302ZM310 280L342 327Q353 342 338 355L298 375L269 337L288 302Z" fill="#f7fbff" stroke="#aab7bd" stroke-width="6"/>
+<path d="M80 344L122 367M340 344L298 367" stroke="#8b9da5" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="210" cy="159" rx="101" ry="91" fill="url(#shell)" stroke="#55251d" stroke-width="8"/>
+<path d="M160 94Q133 55 146 36M253 91Q278 53 267 30" fill="none" stroke="#9a3d27" stroke-width="9" stroke-linecap="round"/><circle cx="146" cy="35" r="8" fill="#e67a42"/><circle cx="267" cy="29" r="8" fill="#e67a42"/>
+<ellipse cx="175" cy="159" rx="25" ry="31" fill="#fff"/><ellipse cx="245" cy="159" rx="25" ry="31" fill="#fff"/><ellipse cx="180" cy="164" rx="11" ry="16" fill="#2b2730"/><ellipse cx="240" cy="164" rx="11" ry="16" fill="#2b2730"/><circle cx="184" cy="158" r="4" fill="#fff"/><circle cx="244" cy="158" r="4" fill="#fff"/>
+<path d="M145 142Q174 119 202 140V177Q174 192 145 174ZM218 140Q246 119 275 142V174Q246 192 218 177Z" fill="none" stroke="#171d26" stroke-width="9"/><path d="M202 151H218" stroke="#171d26" stroke-width="8"/>
+<path d="M181 203Q210 220 239 201" fill="none" stroke="#59271e" stroke-width="6" stroke-linecap="round"/>
+<path d="M127 286L174 323" stroke="#8b9da5" stroke-width="5"/><circle cx="150" cy="307" r="10" fill="#111b1c"/><path d="M150 300V315M143 307H157" stroke="#eacb70" stroke-width="3"/>
+<path d="M278 286L302 269L331 305L311 322Z" fill="#4a3024" stroke="#1e1a17" stroke-width="5"/><path d="M287 285L309 271L329 299L307 313Z" fill="#d8c28e"/><path d="M296 289L317 278" stroke="#9b7b48" stroke-width="3"/>
+<path d="M181 370H239" stroke="#6e7f84" stroke-width="5" stroke-linecap="round"/>
+</svg>
