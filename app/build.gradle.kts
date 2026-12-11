@@ -6,7 +6,7 @@ plugins {
 }
 
 val downloadLauncherIcon by tasks.registering {
-    val iconUrl = "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/IMG-20261209-WA0052.jpg"
+    val iconUrl = "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/app/src/main/assets/images/hormiga_lateral_referencia.jpg"
     val iconFile = layout.projectDirectory.file("src/main/res/mipmap-nodpi/ic_launcher.jpg")
     outputs.file(iconFile)
     doLast {
@@ -40,28 +40,6 @@ val downloadPixelArtTextures by tasks.registering {
             require(signature.contentEquals(pngSignature)) { "El archivo $name no es un PNG válido." }
         }
     }
-}
-
-val downloadGameArtwork by tasks.registering {
-    val artwork = listOf(
-        "menu_background.jpg" to "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/IMG-20261210-WA0008.jpg",
-        "ant_reference.jpg" to "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/IMG-20261210-WA0007.jpg"
-    )
-    outputs.files(artwork.map { (name, _) -> layout.projectDirectory.file("src/main/assets/$name") })
-    doLast {
-        artwork.forEach { (name, url) ->
-            val target = layout.projectDirectory.file("src/main/assets/$name").asFile
-            target.parentFile.mkdirs()
-            URL(url).openStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-            require(target.length() > 1000L) { "No se pudo descargar el arte: $name" }
-            val sig = target.inputStream().use { input -> ByteArray(2).also { input.read(it) } }
-            require(sig[0] == 0xFF.toByte() && sig[1] == 0xD8.toByte()) { "El arte $name no es JPEG válido." }
-        }
-    }
-}
-
-tasks.named("preBuild").configure {
-    dependsOn(downloadLauncherIcon, downloadPixelArtTextures, downloadGameArtwork)
 }
 
 val antEmpireVersion = Regex("""version:\s*'([^']+)'""")

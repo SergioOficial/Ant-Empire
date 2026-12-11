@@ -1,6 +1,14 @@
 {
   "name": "Ant Empire",
-  "versionName": "0.6.3-patch0",
-  "notes": "Comprobador de parches al abrir la aplicación. Los parches de JavaScript y CSS se descargan y verifican mediante SHA-256.",
-  "patches": []
+  "versionName": "0.6.6-patch1",
+  "notes": "Textura personalizable de la reina. Sube reina-hormiga.png en app/src/main/assets/images/personajes/. Parches verificados con SHA-256.",
+  "patches": [
+    {
+      "path": "app/src/main/assets/game.js",
+      "url": "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/app/src/main/assets/game.js",
+      "sha256": "b5700f163842826f04b0130a2f7f1818e4790f6486923b353f6a391e4f27543a",
+      "type": "js",
+      "label": "Textura personalizable de la reina"
+    }
+  ]
 }

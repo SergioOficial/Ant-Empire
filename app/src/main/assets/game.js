@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
 const W=960,H=560,C=40,COLS=20,ROWS=12;
 const forestTexture=new Image();forestTexture.src='images/bosque.jpg';const caveTexture=new Image();caveTexture.src='images/hormiguero.jpg';
-const antReference=new Image();let antSpriteCanvas=null;antReference.onload=()=>{try{const c=document.createElement('canvas');c.width=antReference.naturalWidth;c.height=antReference.naturalHeight;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(antReference,0,0);const im=q.getImageData(0,0,c.width,c.height);for(let i=0;i<im.data.length;i+=4){const light=Math.min(im.data[i],im.data[i+1],im.data[i+2]);if(im.data[i]>238&&im.data[i+1]>238&&im.data[i+2]>238)im.data[i+3]=0;else if(light>220)im.data[i+3]=Math.min(im.data[i+3],Math.round((238-light)*15));}q.putImageData(im,0,0);antSpriteCanvas=c;}catch(e){console.warn('No se pudo preparar el boceto de hormigas',e)}};antReference.src='images/hormigas_referencia.jpg';
+const antReference=new Image();let antSpriteCanvas=null;
+const queenTexture=new Image();queenTexture.crossOrigin='anonymous';queenTexture.src='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/app/src/main/assets/images/personajes/reina-hormiga.png';antReference.onload=()=>{try{const c=document.createElement('canvas');c.width=antReference.naturalWidth;c.height=antReference.naturalHeight;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(antReference,0,0);const im=q.getImageData(0,0,c.width,c.height);for(let i=0;i<im.data.length;i+=4){const light=Math.min(im.data[i],im.data[i+1],im.data[i+2]);if(im.data[i]>238&&im.data[i+1]>238&&im.data[i+2]>238)im.data[i+3]=0;else if(light>220)im.data[i+3]=Math.min(im.data[i+3],Math.round((238-light)*15));}q.putImageData(im,0,0);antSpriteCanvas=c;}catch(e){console.warn('No se pudo preparar el boceto de hormigas',e)}};antReference.src='images/hormigas_referencia.jpg';
 const GAME_VERSION=(window.ANT_EMPIRE_VERSION&&window.ANT_EMPIRE_VERSION.version)||'0.6.0';
 const SAVE='ant-empire-colony-v4',SETTINGS='ant-empire-settings-v1',MUSIC_URL='https://purrplecat-audio.pages.dev/audio/house-in-the-woods/07-discovery.mp3',VERSION_URL='https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/version.json';
 let mode='campaign',view='nest',paused=false,music=true,audio=null,musicAudio=null,musicTimer=null,musicStep=0,frame=0,eggTimer=0,storyProgress=1,selected=null,tool=null,priority=false,priorityType=null,day=1,zone=1,level=1,food=20,honey=0,stone=12,eggs=[],ants=[],rooms=[],tiles=[],fog=Array.from({length:ROWS},()=>Array(COLS).fill(false)),enemyIndex=0,toastTimer=0,lastTime=0,tutorialStep=0;
@@ -114,14 +115,21 @@ function renderNest(){
  for(const r of rooms){const px=r.x*C,py=r.y*C;ctx.strokeStyle=r.type==='queen'?'#f0d38b':'#d8b17b';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,r.w*C-4,r.h*C-4);ctx.fillStyle='#2b2118';ctx.font='bold 11px monospace';ctx.fillText(roomName(r.type).toUpperCase(),px+7,py+14);if(r.priority){ctx.fillStyle='#f3d46e';ctx.fillText('★',px+r.w*C-18,py+17)}if(!r.complete&&r.type!=='queen'){ctx.fillStyle='#fff1c8';ctx.fillText('OBRA '+r.stage+'/3',px+5,py+31)}}
  for(const e of eggs){const x=e.x*C+20,y=e.y*C+21;ctx.fillStyle='#f7e7c4';ctx.beginPath();ctx.ellipse(x,y,7,10,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x-3,y-6,3,3)}
  drawAnts(false);
- // The queen stays visible at the heart of her 6x7 royal chamber.
+ // Textura personalizable de la reina: images/personajes/reina-hormiga.png
  const queenX=5*C,queenY=5.5*C;
- ctx.fillStyle='rgba(25,17,12,.35)';ctx.fillRect(queenX-30,queenY+12,66,7);
- ctx.fillStyle='#593020';ctx.fillRect(queenX-29,queenY-7,25,27);ctx.fillRect(queenX-2,queenY-11,22,29);ctx.fillRect(queenX+21,queenY-13,23,29);
- ctx.fillStyle='#c58a42';ctx.fillRect(queenX-25,queenY-9,19,20);ctx.fillRect(queenX+1,queenY-13,14,22);ctx.fillRect(queenX+24,queenY-15,17,21);
- ctx.fillStyle='#f0d18a';ctx.fillRect(queenX+33,queenY-9,5,4);
- ctx.strokeStyle='#593020';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(queenX+25,queenY-13);ctx.lineTo(queenX+32,queenY-24);ctx.lineTo(queenX+40,queenY-25);ctx.stroke();
- for(let i=0;i<3;i++){ctx.fillRect(queenX-12+i*14,queenY+15,3,8);ctx.fillRect(queenX-18+i*14,queenY+17,3,7)}
+ ctx.fillStyle='rgba(25,17,12,.35)';ctx.fillRect(queenX-38,queenY+18,82,8);
+ if(queenTexture.complete&&queenTexture.naturalWidth>0){
+   ctx.imageSmoothingEnabled=false;
+   const qw=queenTexture.naturalWidth,qh=queenTexture.naturalHeight,scale=Math.min(112/qw,94/qh);
+   const dw=qw*scale,dh=qh*scale;
+   ctx.drawImage(queenTexture,Math.round(queenX-dw/2),Math.round(queenY-dh/2),dw,dh);
+ }else{
+   ctx.fillStyle='#593020';ctx.fillRect(queenX-29,queenY-7,25,27);ctx.fillRect(queenX-2,queenY-11,22,29);ctx.fillRect(queenX+21,queenY-13,23,29);
+   ctx.fillStyle='#c58a42';ctx.fillRect(queenX-25,queenY-9,19,20);ctx.fillRect(queenX+1,queenY-13,14,22);ctx.fillRect(queenX+24,queenY-15,17,21);
+   ctx.fillStyle='#f0d18a';ctx.fillRect(queenX+33,queenY-9,5,4);
+   ctx.strokeStyle='#593020';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(queenX+25,queenY-13);ctx.lineTo(queenX+32,queenY-24);ctx.lineTo(queenX+40,queenY-25);ctx.stroke();
+   for(let i=0;i<3;i++){ctx.fillRect(queenX-12+i*14,queenY+15,3,8);ctx.fillRect(queenX-18+i*14,queenY+17,3,7)}
+ }
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!fog[y][x]){ctx.fillStyle='#090e0bcc';ctx.fillRect(x*C,y*C,C,C)}
  if(selected){ctx.strokeStyle='#ffe18a';ctx.lineWidth=3;ctx.strokeRect(selected.x*C+2,selected.y*C+2,C-4,C-4)}
  if(tool==='shovel'){ctx.strokeStyle='#f2d06b';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(2,2,W-4,H-4);ctx.setLineDash([])}
