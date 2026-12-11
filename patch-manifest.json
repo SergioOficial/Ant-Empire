@@ -1,0 +1,6 @@
+{
+  "name": "Ant Empire",
+  "versionName": "0.6.2-patch0",
+  "notes": "Primera versión del comprobador de parches al abrir la aplicación. Los parches compatibles se descargarán y verificarán mediante SHA-256.",
+  "patches": []
+}
