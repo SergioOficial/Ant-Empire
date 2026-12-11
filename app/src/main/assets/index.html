@@ -5,7 +5,8 @@
 <meta name="theme-color" content="#172016"><title>ANT EMPIRE</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">\n<section id="updaterScreen" class="updater-screen" aria-live="polite">
+<div id="app">
+<section id="updaterScreen" class="updater-screen" aria-live="polite">
   <div class="updater-brand"><span>🐜</span><div><b>ANT EMPIRE</b><small>EL IMPERIO COMIENZA BAJO TIERRA</small></div></div>
   <div class="updater-center"><div class="updater-emblem" aria-hidden="true">AE</div><p class="eyebrow">CENTRO DE ACTUALIZACIONES</p><h1 id="updaterTitle">Preparando la colonia...</h1><p id="updaterMessage">Comprobando si hay mejoras disponibles.</p><div class="update-track"><div id="updateProgress"></div></div><div class="update-meta"><span id="updatePercent">0%</span><span id="updateSize">Conectando...</span></div><div id="updateNotes" class="update-notes">Buscando novedades para tu colonia.</div><button id="continueOffline" type="button" class="big-btn updater-continue" hidden>CONTINUAR SIN ACTUALIZAR</button></div>
   <div class="updater-footer"><span>PROFESOR HORMIGA · SISTEMA DE MANTENIMIENTO</span><span id="updaterVersion">v0.6.2</span></div>
@@ -28,8 +29,9 @@
  </section>
  <aside class="right-panel"><div class="panel-heading">CONSTRUCCIÓN</div><div id="actionPanel"><p class="muted">Toca una zona para ver qué puedes hacer.</p></div><div class="side-separator"></div><div class="panel-heading">REGISTRO</div><div id="log" class="log"><p>🐜 La reina ha fundado una colonia.</p><p>🥚 La reina espera tu orden para poner huevos.</p></div></aside>
 </div>
-<div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">✕</button><div id="modalContent"></div></div></div>
+
 <footer><span>ANT EMPIRE · <b>SUPERVIVENCIA DE COLONIAS</b></span><span id="dayLabel">DÍA 1 · ZONA 1</span></footer>
 </section>
+<div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">✕</button><div id="modalContent"></div></div></div>
 </div>
 <script src="version.js"></script><script src="updater.js"></script></body></html>

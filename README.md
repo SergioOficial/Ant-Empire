@@ -54,3 +54,8 @@ Ant Empire es un juego de estrategia y gestión de colonias de hormigas en pixel
 | Guardado | Local |
 
 El juego sigue creciendo; algunas funciones anunciadas para futuras versiones todavía no están disponibles.
+
+
+## Imágenes del proyecto
+
+Los recursos gráficos del juego están organizados en `app/src/main/assets/images/`. Añade cada imagen con un nombre descriptivo del lugar o elemento, por ejemplo `bosque.jpg`, `hormiguero.jpg`, `fondo_menu.jpg` o `pantano.jpg`. Mantén los nombres en minúsculas y usa guiones bajos. La música de fondo es **Discovery**, de Purrple Cat, utilizada bajo licencia Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/ . Música: https://www.freegamemusic.com/zones/forest/ .
