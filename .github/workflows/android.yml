@@ -39,6 +39,9 @@ jobs:
           test -s app/src/main/assets/version.js
           node --check app/src/main/assets/game.js
           node --check app/src/main/assets/version.js
+          node --check app/src/main/assets/updater.js
+          test -s app/src/main/assets/profesor_hormiga.svg
+          python -m json.tool patch-manifest.json >/dev/null
           grep -qi 'ant empire' app/src/main/assets/index.html
 
       - name: Prepare permanent release signing key
