@@ -1,12 +1,13 @@
 {
   "name": "Ant Empire",
-  "version": "0.6.2",
-  "versionCode": 8,
+  "version": "0.6.3",
+  "versionCode": 9,
   "status": "public-test",
   "platform": "android",
   "orientation": "landscape",
   "applicationId": "com.sergiodev.AntEmpire1",
   "developer": "SergioOficial",
   "patches": true,
+  "patchManifest": "https://raw.githubusercontent.com/SergioOficial/Ant-Empire/main/patch-manifest.json",
   "download": "https://github.com/SergioOficial/Ant-Empire/releases/latest/download/ant-empire.apk"
 }
